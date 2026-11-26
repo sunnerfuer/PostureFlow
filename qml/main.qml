@@ -14,12 +14,42 @@ ApplicationWindow {
     minimumHeight: 720
 
     visible: true
-
     title: "PostureFlow"
     color: Style.Theme.canvas
 
     property string entryStage: "splash"
-    property bool livePageOpened: appState.currentPage === "live"
+
+    property bool splashFinished: false
+    property bool sessionChecked: false
+    property bool sessionAccepted: false
+
+    property bool livePageOpened:
+        appState.currentPage === "live"
+
+    function completeEntry() {
+        if (!splashFinished || !sessionChecked)
+            return
+
+        if (sessionAccepted) {
+            entryStage = "app"
+        } else {
+            entryStage = "auth"
+        }
+    }
+
+    Component.onCompleted: {
+        authService.restoreSession()
+    }
+
+    Connections {
+        target: authService
+
+        function onRestoreFinished(valid) {
+            window.sessionAccepted = valid
+            window.sessionChecked = true
+            window.completeEntry()
+        }
+    }
 
     Connections {
         target: appState
@@ -113,7 +143,30 @@ ApplicationWindow {
         onContinueAsGuest: {
             window.entryStage = "app"
         }
+
+        onPasswordRecoveryRequested: {
+            window.entryStage = "recover"
+        }
+
+        onAuthenticated: {
+            window.entryStage = "app"
+        }
     }
+
+
+    RecoveryPage {
+        id: recoveryPage
+
+        anchors.fill: parent
+
+        visible: window.entryStage === "recover"
+        enabled: window.entryStage === "recover"
+
+        onBackToLogin: {
+            window.entryStage = "auth"
+        }
+    }
+
 
     SplashScreen {
         id: splashScreen
@@ -123,9 +176,29 @@ ApplicationWindow {
         visible: window.entryStage === "splash"
 
         onFinished: {
-            if (window.entryStage === "splash") {
-                window.entryStage = "auth"
-            }
+            window.splashFinished = true
+            window.completeEntry()
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        z: 1000
+
+        visible: window.entryStage === "splash"
+                 && window.splashFinished
+                 && !window.sessionChecked
+
+        color: Style.Theme.canvas
+
+        Text {
+            anchors.centerIn: parent
+
+            text: "Проверяем вход..."
+            color: Style.Theme.textSecondary
+
+            font.family: "Segoe UI"
+            font.pixelSize: 17
         }
     }
 
@@ -164,15 +237,6 @@ ApplicationWindow {
                     appState.startMonitoring()
                 }
             }
-        }
-    }
-
-    Shortcut {
-        sequence: "Ctrl+Shift+L"
-        enabled: window.entryStage === "app"
-
-        onActivated: {
-            window.entryStage = "auth"
         }
     }
 }

@@ -7,12 +7,50 @@ Item {
     id: root
     anchors.fill: parent
 
+    readonly property bool authBusy:
+        authService !== null && authService !== undefined
+        ? authService.busy
+        : false
+
     signal continueAsGuest()
+    signal authenticated()
+    signal passwordRecoveryRequested()
 
     property bool isRegister: false
     property bool showPassword: false
     property string errorText: ""
     property string noticeText: ""
+
+    Connections {
+        target: authService
+
+        function onSignedIn() {
+            root.errorText = ""
+            root.noticeText = ""
+
+            passwordField.text = ""
+            confirmationField.text = ""
+
+            root.authenticated()
+        }
+
+        function onConfirmationRequired() {
+            root.errorText = ""
+            root.noticeText =
+                "Регистрация выполнена. Проверьте почту " +
+                "и подтвердите адрес по ссылке из письма. " +
+                "После этого вернитесь к форме входа."
+
+            passwordField.text = ""
+            confirmationField.text = ""
+        }
+
+        function onErrorOccurred(message) {
+            root.noticeText = ""
+            root.errorText = message
+        }
+    }
+
 
     function switchMode() {
         isRegister = !isRegister
@@ -49,9 +87,19 @@ Item {
             return
         }
 
-        noticeText = isRegister
-            ? "Форма заполнена правильно. Создание аккаунта заработает после подключения Supabase."
-            : "Форма заполнена правильно. Настоящий вход заработает после подключения Supabase."
+        if (isRegister) {
+            authService.signUp(
+                nameField.text.trim(),
+                email,
+                passwordField.text
+            )
+        } else {
+            authService.signIn(
+                email,
+                passwordField.text
+            )
+        }
+
     }
 
     Rectangle {
@@ -461,40 +509,90 @@ Item {
                         font.pixelSize: 12
                     }
 
-                    Button {
+                    Text {
+                        visible: !root.isRegister
+                        anchors.right: parent.right
+
+                        text: "Забыли пароль?"
+                        color: "#A87847"
+                        font.family: "Segoe UI"
+                        font.pixelSize: 13
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.passwordRecoveryRequested()
+                        }
+                    }
+
+                    Rectangle {
                         id: submitButton
 
                         width: parent.width
                         height: 49
+                        radius: 12
+                        activeFocusOnTab: true
 
-                        text: root.isRegister
-                              ? "Зарегистрироваться"
-                              : "Войти"
+                        color: root.authBusy
+                            ? "#282321"
+                            : (
+                                submitMouse.pressed
+                                ? "#47413E"
+                                : (
+                                    submitMouse.containsMouse
+                                    ? "#3B3532"
+                                    : "#282321"
+                                )
+                            )
 
-                        onClicked: root.submitForm()
-
-                        background: Rectangle {
-                            radius: 12
-
-                            color: submitButton.down
-                                   ? "#47413E"
-                                   : (
-                                       submitButton.hovered
-                                       ? "#3B3532"
-                                       : "#282321"
-                                   )
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 150
+                            }
                         }
 
-                        contentItem: Text {
-                            text: submitButton.text
+                        Text {
+                            anchors.centerIn: parent
+
+                            text: root.authBusy
+                                ? "Подождите..."
+                                : (
+                                    root.isRegister
+                                    ? "Зарегистрироваться"
+                                    : "Войти"
+                                )
+
                             color: "#FFFFFF"
 
                             font.family: "Segoe UI"
                             font.pixelSize: 14
                             font.weight: Font.DemiBold
+                        }
 
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+                        MouseArea {
+                            id: submitMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !root.authBusy
+
+                            onClicked: root.submitForm()
+                        }
+
+                        Keys.onPressed: function(event) {
+                            if (
+                                !root.authBusy &&
+                                (
+                                    event.key === Qt.Key_Return ||
+                                    event.key === Qt.Key_Enter ||
+                                    event.key === Qt.Key_Space
+                                )
+                            ) {
+                                root.submitForm()
+                                event.accepted = true
+                            }
                         }
                     }
 
@@ -581,7 +679,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
 
-                text: "Пока это макет: данные не отправляются и аккаунты не создаются."
+                text: "Безопасный вход через Supabase"
 
                 color: "#857C72"
 
