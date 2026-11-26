@@ -18,7 +18,7 @@ Item {
             var left = 44, right = 18, top = 18, bottom = 30
             var w = width - left - right
             var h = height - top - bottom
-            ctx.font = "11px Manrope"
+            ctx.font = "11px '" + Style.Theme.fontFamily + "'"
             ctx.textAlign = "right"
             ctx.textBaseline = "middle"
             ctx.strokeStyle = "#ECEAE5"
@@ -64,7 +64,7 @@ Item {
                 if (ctx.roundRect) ctx.roundRect(last[0]-24,last[1]-35,48,25,8)
                 else ctx.rect(last[0]-24,last[1]-35,48,25)
                 ctx.fill()
-                ctx.fillStyle = "#202027"; ctx.font="bold 12px Manrope"; ctx.textAlign="center"
+                ctx.fillStyle = "#202027"; ctx.font="bold 12px '" + Style.Theme.fontFamily + "'"; ctx.textAlign="center"
                 ctx.fillText(root.values[root.values.length-1] + "%", last[0], last[1]-22)
             }
         }

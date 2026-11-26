@@ -8,15 +8,23 @@ from dotenv import load_dotenv
 from PySide6.QtCore import QObject, Property, QThread, Signal, Slot
 from supabase import create_client
 
+
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
 
 SERVICE_NAME = "PostureFlow.Supabase"
 CREDENTIAL_NAME = "current_session"
 
 
 def save_session(session):
-    if not session or not session.access_token or not session.refresh_token:
-        raise ValueError("Сервер не вернул данные сессии.")
+    if (
+        session is None
+        or not session.access_token
+        or not session.refresh_token
+    ):
+        raise ValueError(
+            "Сервер не вернул данные сессии."
+        )
 
     keyring.set_password(
         SERVICE_NAME,
@@ -29,14 +37,31 @@ def save_session(session):
 
 
 def delete_session():
-    if keyring.get_password(SERVICE_NAME, CREDENTIAL_NAME) is not None:
-        keyring.delete_password(SERVICE_NAME, CREDENTIAL_NAME)
+    stored = keyring.get_password(
+        SERVICE_NAME,
+        CREDENTIAL_NAME
+    )
+
+    if stored is not None:
+        keyring.delete_password(
+            SERVICE_NAME,
+            CREDENTIAL_NAME
+        )
 
 
 class AuthWorker(QThread):
+
     resultReady = Signal(str, str)
 
-    def __init__(self, action, name, email, password, url, key):
+    def __init__(
+        self,
+        action,
+        name,
+        email,
+        password,
+        url,
+        key
+    ):
         super().__init__()
 
         self.action = action
@@ -52,10 +77,17 @@ class AuthWorker(QThread):
                 self._restore()
                 return
 
-            client = create_client(self.url, self.key)
+            if self.action == "signout":
+                self._signout()
+                return
+
+            client = create_client(
+                self.url,
+                self.key
+            )
 
             if self.action == "signup":
-                result = client.auth.sign_up({
+                response = client.auth.sign_up({
                     "email": self.email,
                     "password": self.password,
                     "options": {
@@ -65,12 +97,19 @@ class AuthWorker(QThread):
                     }
                 })
 
-                if result.session is not None:
-                    save_session(result.session)
-                    self.resultReady.emit("signed_in", "")
+                if response.session is not None:
+                    save_session(response.session)
 
-                elif result.user is not None:
-                    self.resultReady.emit("confirmation", "")
+                    self.resultReady.emit(
+                        "signed_in",
+                        ""
+                    )
+
+                elif response.user is not None:
+                    self.resultReady.emit(
+                        "confirmation",
+                        ""
+                    )
 
                 else:
                     self.resultReady.emit(
@@ -79,17 +118,21 @@ class AuthWorker(QThread):
                     )
 
             elif self.action == "signin":
-                result = client.auth.sign_in_with_password({
+                response = client.auth.sign_in_with_password({
                     "email": self.email,
                     "password": self.password
                 })
 
                 if (
-                    result.user is not None
-                    and result.session is not None
+                    response.user is not None
+                    and response.session is not None
                 ):
-                    save_session(result.session)
-                    self.resultReady.emit("signed_in", "")
+                    save_session(response.session)
+
+                    self.resultReady.emit(
+                        "signed_in",
+                        ""
+                    )
 
                 else:
                     self.resultReady.emit(
@@ -114,44 +157,66 @@ class AuthWorker(QThread):
             )
 
             if not stored:
-                self.resultReady.emit("restore_missing", "")
+                self.resultReady.emit(
+                    "restore_missing",
+                    ""
+                )
                 return
 
             try:
                 tokens = json.loads(stored)
+
                 access_token = tokens["access_token"]
                 refresh_token = tokens["refresh_token"]
 
             except (ValueError, KeyError, TypeError):
                 delete_session()
-                self.resultReady.emit("restore_missing", "")
+
+                self.resultReady.emit(
+                    "restore_missing",
+                    ""
+                )
                 return
 
-            client = create_client(self.url, self.key)
+            client = create_client(
+                self.url,
+                self.key
+            )
 
             try:
-                result = client.auth.set_session(
+                response = client.auth.set_session(
                     access_token,
                     refresh_token
                 )
 
-                if result.session is None:
+                if response.session is None:
                     delete_session()
-                    self.resultReady.emit("restore_missing", "")
+
+                    self.resultReady.emit(
+                        "restore_missing",
+                        ""
+                    )
                     return
 
-                save_session(result.session)
+                save_session(response.session)
 
-                user = client.auth.get_user(
-                    result.session.access_token
+                user_response = client.auth.get_user(
+                    response.session.access_token
                 )
 
-                if user.user is None:
+                if user_response.user is None:
                     delete_session()
-                    self.resultReady.emit("restore_missing", "")
+
+                    self.resultReady.emit(
+                        "restore_missing",
+                        ""
+                    )
                     return
 
-                self.resultReady.emit("restore_ok", "")
+                self.resultReady.emit(
+                    "restore_ok",
+                    ""
+                )
 
             except Exception as exc:
                 message = str(exc).lower()
@@ -170,7 +235,11 @@ class AuthWorker(QThread):
 
                 if invalid:
                     delete_session()
-                    self.resultReady.emit("restore_missing", "")
+
+                    self.resultReady.emit(
+                        "restore_missing",
+                        ""
+                    )
 
                 else:
                     self.resultReady.emit(
@@ -179,11 +248,96 @@ class AuthWorker(QThread):
                         "Проверьте подключение к интернету."
                     )
 
-        except Exception:
+        except Exception as exc:
+            print(
+                "[Auth] Ошибка восстановления:",
+                type(exc).__name__
+            )
+
             self.resultReady.emit(
                 "restore_error",
                 "Не удалось прочитать сохранённую сессию Windows."
             )
+
+    def _signout(self):
+        try:
+            stored = keyring.get_password(
+                SERVICE_NAME,
+                CREDENTIAL_NAME
+            )
+
+        except Exception as exc:
+            print(
+                "[Auth] Ошибка Windows Credential Manager:",
+                type(exc).__name__
+            )
+
+            self.resultReady.emit(
+                "error",
+                "Не удалось получить сохранённую сессию Windows."
+            )
+            return
+
+        warning = ""
+
+        if stored:
+            try:
+                tokens = json.loads(stored)
+
+                access_token = tokens["access_token"]
+                refresh_token = tokens["refresh_token"]
+
+                if not self.url or not self.key:
+                    raise ValueError(
+                        "Отсутствуют настройки Supabase."
+                    )
+
+                client = create_client(
+                    self.url,
+                    self.key
+                )
+
+                client.auth.set_session(
+                    access_token,
+                    refresh_token
+                )
+
+                client.auth.sign_out({
+                    "scope": "local"
+                })
+
+            except Exception as exc:
+                print(
+                    "[Auth] Ошибка серверного выхода:",
+                    type(exc).__name__
+                )
+
+                warning = (
+                    "Вы вышли из приложения, "
+                    "но завершение сессии на сервере "
+                    "не удалось подтвердить."
+                )
+
+        try:
+            delete_session()
+
+        except Exception as exc:
+            print(
+                "[Auth] Ошибка удаления сессии:",
+                type(exc).__name__
+            )
+
+            self.resultReady.emit(
+                "error",
+                "Не удалось удалить сохранённую "
+                "авторизацию Windows."
+            )
+            return
+
+        self.resultReady.emit(
+            "signed_out",
+            warning
+        )
 
     @staticmethod
     def _human_error(exc):
@@ -232,13 +386,15 @@ class AuthWorker(QThread):
             )
 
         return (
-            "Не удалось связаться с Supabase. "
-            "Проверьте интернет и повторите попытку."
+            "Не удалось выполнить запрос к Supabase. "
+            "Проверьте подключение и повторите попытку."
         )
 
 
 class AuthService(QObject):
+
     signedIn = Signal()
+    signedOut = Signal(str)
     confirmationRequired = Signal()
     restoreFinished = Signal(bool)
     errorOccurred = Signal(str)
@@ -250,8 +406,15 @@ class AuthService(QObject):
         self._busy = False
         self._worker = None
 
-        self._url = os.getenv("SUPABASE_URL", "")
-        self._key = os.getenv("SUPABASE_KEY", "")
+        self._url = os.getenv(
+            "SUPABASE_URL",
+            ""
+        )
+
+        self._key = os.getenv(
+            "SUPABASE_KEY",
+            ""
+        )
 
     @Property(bool, notify=busyChanged)
     def busy(self):
@@ -259,23 +422,60 @@ class AuthService(QObject):
 
     @Slot()
     def restoreSession(self):
-        self._start("restore", "", "", "")
+        self._start(
+            "restore",
+            "",
+            "",
+            ""
+        )
 
     @Slot(str, str, str)
     def signUp(self, name, email, password):
-        self._start("signup", name, email, password)
+        self._start(
+            "signup",
+            name,
+            email,
+            password
+        )
 
     @Slot(str, str)
     def signIn(self, email, password):
-        self._start("signin", "", email, password)
+        self._start(
+            "signin",
+            "",
+            email,
+            password
+        )
 
-    def _start(self, action, name, email, password):
+    @Slot()
+    def signOut(self):
+        self._start(
+            "signout",
+            "",
+            "",
+            ""
+        )
+
+    def _start(
+        self,
+        action,
+        name,
+        email,
+        password
+    ):
         if self._busy:
             return
 
-        if not self._url or not self._key:
+        if (
+            action != "signout"
+            and (
+                not self._url
+                or not self._key
+            )
+        ):
             self.errorOccurred.emit(
-                "Не найдены SUPABASE_URL и SUPABASE_KEY в .env."
+                "Не найдены SUPABASE_URL "
+                "и SUPABASE_KEY в файле .env."
             )
 
             if action == "restore":
@@ -309,6 +509,9 @@ class AuthService(QObject):
     def _handle_result(self, status, message):
         if status == "signed_in":
             self.signedIn.emit()
+
+        elif status == "signed_out":
+            self.signedOut.emit(message)
 
         elif status == "confirmation":
             self.confirmationRequired.emit()

@@ -30,7 +30,7 @@ QtObject {
     readonly property color left: "#C9B6F4"
     readonly property color leftSoft: "#EEE8FC"
 
-    readonly property string fontFamily: "Manrope"
+    readonly property string fontFamily: "Tahoma"
     readonly property int pageTitle: 30
     readonly property int heroNumber: 40
     readonly property int postureState: 26

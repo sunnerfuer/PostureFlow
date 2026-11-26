@@ -44,10 +44,21 @@ ApplicationWindow {
     Connections {
         target: authService
 
-        function onRestoreFinished(valid) {
-            window.sessionAccepted = valid
-            window.sessionChecked = true
-            window.completeEntry()
+    function onRestoreFinished(valid) {
+        window.sessionAccepted = valid
+        window.sessionChecked = true
+        window.completeEntry()
+        }
+
+    function onSignedOut(message) {
+        window.sessionAccepted = false
+        window.sessionChecked = true
+
+        authPage.isRegister = false
+        authPage.errorText = ""
+        authPage.noticeText = message
+
+        window.entryStage = "auth"
         }
     }
 

@@ -14,7 +14,7 @@ Item {
             var ctx=getContext("2d"); ctx.clearRect(0,0,width,height)
             var left=30,right=8,top=8,bottom=24,w=width-left-right,h=height-top-bottom
             var max=8
-            ctx.strokeStyle="#ECEAE5"; ctx.fillStyle="#69708D"; ctx.font="10px Manrope"
+            ctx.strokeStyle="#ECEAE5"; ctx.fillStyle="#69708D"; ctx.font="10px '" + Style.Theme.fontFamily + "'"
             for(var t=0;t<=8;t+=2){
                 var y=top+h-h*t/max
                 ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+w,y);ctx.stroke()

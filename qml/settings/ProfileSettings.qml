@@ -24,6 +24,89 @@ Item {
             }
         }
         AppCard{Layout.fillWidth:true;Layout.preferredHeight:90;cardColor:Style.Theme.goodSoft;strokeColor:"#DDEDC2";Text{anchors.fill:parent;anchors.margins:18;text:"Цель мониторинга используется только для отображения прогресса и не является медицинской рекомендацией.";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:12;verticalAlignment:Text.AlignVCenter}}
+        
+        Rectangle {
+            id: logoutButton
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 48
+
+            radius: 12
+
+            property bool waiting:
+                authService !== null
+                && authService !== undefined
+                && authService.busy
+
+            color: logoutButton.waiting
+                ? "#282321"
+                : (
+                    logoutMouse.pressed
+                    ? "#47413E"
+                    : (
+                        logoutMouse.containsMouse
+                        ? "#3B3532"
+                        : "#282321"
+                    )
+                )
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: 150
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+
+                text: logoutButton.waiting
+                    ? "Выходим..."
+                    : "Выйти из аккаунта"
+
+                color: "#FFFFFF"
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+            }
+
+            MouseArea {
+                id: logoutMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                enabled: !logoutButton.waiting
+
+                onClicked: {
+                    logoutError.text = ""
+                    authService.signOut()
+                }
+            }
+        }
+
+        Text {
+            id: logoutError
+
+            Layout.fillWidth: true
+            visible: text.length > 0
+
+            text: ""
+            color: "#AF5547"
+            wrapMode: Text.WordWrap
+
+            font.family: Style.Theme.fontFamily
+            font.pixelSize: 12
+        }
+
+        Connections {
+            target: authService
+
+            function onErrorOccurred(message) {
+                logoutError.text = message
+            }
+        }
+
         Item{Layout.fillHeight:true}
     }
 }

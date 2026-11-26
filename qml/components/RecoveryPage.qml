@@ -50,6 +50,7 @@ Item {
     }
 
     Flickable {
+        id: scroller
         anchors.fill: parent
         clip: true
         contentWidth: width
@@ -63,7 +64,7 @@ Item {
 
             width: Math.min(460, parent.width - 48)
             x: (parent.width - width) / 2
-            y: Math.max(28, (parent.height - height) / 2)
+            y: Math.max(28, (scroller.height - height) / 2)
 
             spacing: 18
 
