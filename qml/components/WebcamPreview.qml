@@ -16,6 +16,7 @@ Rectangle {
     property bool userApprovedCamera: false
     property bool permissionAsked: false
     property bool permissionPromptVisible: false
+    property string pendingAction: "" // "start" or "resume", before camera becomes active
     // Watch the actual session state, including End pressed while paused.
     readonly property string sessionState: appState.monitoringState
 
@@ -28,33 +29,46 @@ Rectangle {
     color: "#1C1C26"
     clip: true
 
+    function requestStart() {
+        if (root.sessionState !== "not_started" || root.pendingAction !== "")
+            return
+        root.cameraError = ""
+        root.pendingAction = "start"
+        root.updateCamera()
+    }
+
+    function requestResume() {
+        if (root.sessionState !== "paused" || root.pendingAction !== "")
+            return
+        root.cameraError = ""
+        root.pendingAction = "resume"
+        root.updateCamera()
+    }
+
     function updateCamera() {
-        // Pausing stops the camera but keeps previously granted consent.
-        // Only ending the session (not_started) resets consent.
-        // Navigation does not change sessionState and does not stop the camera.
-        if (!root.live || root.sessionState !== "active") {
+        // Starting and resuming require a running camera FIRST.
+        // Once active, the AppState creates/resumes the SQLite session.
+        var needsCamera = root.live
+                          && (root.pendingAction !== ""
+                              || root.sessionState === "active")
+
+        if (!needsCamera) {
             webcamCamera.stop()
             root.permissionPromptVisible = false
-            root.cameraError = ""
-
             if (root.sessionState === "not_started") {
                 root.userApprovedCamera = false
-                root.permissionAsked = false
-            } else if (!root.userApprovedCamera) {
-                // A denied/unanswered request must be shown again on retry.
                 root.permissionAsked = false
             }
             return
         }
 
         if (!root.cameraAvailable) {
+            root.pendingAction = ""
             webcamCamera.stop()
             root.cameraError = "Веб-камера не обнаружена"
             return
         }
 
-        // Do not open a consent dialog over Dashboard/History before the user
-        // actually enters the Live Monitoring page.
         if (!root.userApprovedCamera) {
             webcamCamera.stop()
             if (root.visible && !root.permissionAsked) {
@@ -66,14 +80,33 @@ Rectangle {
 
         if (systemCameraPermission.status === Qt.PermissionStatus.Granted) {
             root.cameraError = ""
-            webcamCamera.start()
+            if (webcamCamera.active) {
+                if (root.pendingAction !== "")
+                    root.cameraActivated()
+            } else {
+                webcamCamera.start()
+            }
         } else if (systemCameraPermission.status === Qt.PermissionStatus.Undetermined) {
             webcamCamera.stop()
             systemCameraPermission.request()
         } else {
+            root.pendingAction = ""
             webcamCamera.stop()
             root.cameraError = "Доступ к камере запрещён в настройках системы"
         }
+    }
+
+    function cameraActivated() {
+        appState.setCameraReady(true)
+        var action = root.pendingAction
+        root.pendingAction = ""
+        if (action === "start" && root.sessionState === "not_started") {
+            appState.startMonitoring()
+        } else if (action === "resume" && root.sessionState === "paused") {
+            appState.resumeMonitoring()
+        }
+        // If SQLite failed to create the session, don't keep the camera running.
+        Qt.callLater(root.updateCamera)
     }
 
     function allowCamera() {
@@ -85,8 +118,23 @@ Rectangle {
     function denyCamera() {
         root.permissionPromptVisible = false
         root.userApprovedCamera = false
+        root.permissionAsked = false
+        root.pendingAction = ""
         webcamCamera.stop()
         root.accessDenied()
+        root.updateCamera()
+    }
+
+    Connections {
+        target: appState
+
+        function onCameraStartRequested() {
+            root.requestStart()
+        }
+
+        function onCameraResumeRequested() {
+            root.requestResume()
+        }
     }
 
     CameraPermission {
@@ -108,8 +156,19 @@ Rectangle {
             id: webcamCamera
             cameraDevice: devices.defaultVideoInput
 
+            onActiveChanged: {
+                if (webcamCamera.active) {
+                    root.cameraActivated()
+                } else {
+                    appState.setCameraReady(false)
+                }
+            }
+
             onErrorOccurred: function(error, errorString) {
                 root.cameraError = errorString
+                root.pendingAction = ""
+                webcamCamera.stop()
+                appState.setCameraReady(false)
             }
         }
         videoOutput: videoOutput
@@ -311,7 +370,7 @@ Rectangle {
 
             Text {
                 width: parent.width
-                text: "PostureFlow будет использовать камеру для мониторинга осанки. Видео отображается только локально и не записывается."
+                text: "PostureFlow будет использовать камеру для мониторинга осанки. Видео отображается только локально и не записывается"
                 font.family: Style.Theme.fontFamily
                 font.pixelSize: 12
                 color: "#626273"
@@ -323,26 +382,87 @@ Rectangle {
                 height: 42
                 spacing: 12
 
-                Button {
+                Rectangle {
+                    id: denyButton
                     width: (parent.width - parent.spacing) / 2
                     height: 42
-                    text: "Запретить"
-                    onClicked: root.denyCamera()
-                    background: Rectangle {
-                        radius: 12
-                        color: "#F4F2F3"
-                        border.color: "#DEDAE2"
+                    radius: 12
+                    activeFocusOnTab: true
+                    color: denyMouse.pressed ? "#E8E3E8"
+                           : denyMouse.containsMouse ? "#EEEAF0" : "#F4F2F3"
+                    border.width: 1
+                    border.color: activeFocus ? "#A99BB6" : "#DEDAE2"
+
+                    Behavior on color {
+                        ColorAnimation { duration: 130 }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Запретить"
+                        color: "#282321"
+                        font.family: Style.Theme.fontFamily
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: denyMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.denyCamera()
+                    }
+
+                    Keys.onPressed: function(event) {
+                        if (event.key === Qt.Key_Return ||
+                            event.key === Qt.Key_Enter ||
+                            event.key === Qt.Key_Space) {
+                            root.denyCamera()
+                            event.accepted = true
+                        }
                     }
                 }
 
-                Button {
+                Rectangle {
+                    id: allowButton
                     width: (parent.width - parent.spacing) / 2
                     height: 42
-                    text: "Разрешить"
-                    onClicked: root.allowCamera()
-                    background: Rectangle {
-                        radius: 12
-                        color: "#A9C98C"
+                    radius: 12
+                    activeFocusOnTab: true
+                    color: allowMouse.pressed ? "#8FB170"
+                           : allowMouse.containsMouse ? "#9DBF80" : "#A9C98C"
+                    border.width: activeFocus ? 2 : 0
+                    border.color: "#63864C"
+
+                    Behavior on color {
+                        ColorAnimation { duration: 130 }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Разрешить"
+                        color: "#20291B"
+                        font.family: Style.Theme.fontFamily
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: allowMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.allowCamera()
+                    }
+
+                    Keys.onPressed: function(event) {
+                        if (event.key === Qt.Key_Return ||
+                            event.key === Qt.Key_Enter ||
+                            event.key === Qt.Key_Space) {
+                            root.allowCamera()
+                            event.accepted = true
+                        }
                     }
                 }
             }

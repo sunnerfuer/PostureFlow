@@ -10,7 +10,7 @@ Item {
     property bool advancedOpen: false
     ColumnLayout {
         anchors.fill:parent;anchors.margins:28;spacing:12
-        Column{spacing:4;Text{text:"Распознавание";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте параметры распознавания позы во время мониторинга.";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
+        Column{spacing:4;Text{text:"Распознавание";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте параметры распознавания позы во время мониторинга";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
         AppCard {
             Layout.fillWidth:true;Layout.preferredHeight:98
             Column{anchors.fill:parent;anchors.margins:16;spacing:6
@@ -25,7 +25,7 @@ Item {
         AppCard {
             Layout.fillWidth:true;Layout.preferredHeight:72
             Row{anchors.fill:parent;anchors.margins:16
-                Column{width:parent.width-70;spacing:3;Text{text:"Стабильное распознавание";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{text:"Игнорировать очень краткие изменения позы.";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}}
+                Column{width:parent.width-70;spacing:3;Text{text:"Стабильное распознавание";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{text:"Игнорировать очень краткие изменения позы";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}}
                 ToggleSwitch{checked:stable;anchors.verticalCenter:parent.verticalCenter;onToggled:stable=checked}
             }
         }
@@ -44,7 +44,7 @@ Item {
                     Text{anchors.right:parent.right;anchors.rightMargin:16;anchors.verticalCenter:parent.verticalCenter;text:advancedOpen?"⌃":"⌄";font.pixelSize:18;color:Style.Theme.textPrimary}
                     MouseArea{anchors.fill:parent;cursorShape:Qt.PointingHandCursor;onClicked:advancedOpen=!advancedOpen}
                 }
-                Text{visible:advancedOpen;width:parent.width-32;x:16;text:"Версия модели: демонстрационный UI-мост\nПорог уверенности и сглаживание будут подключены через Python-бэкенд.";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.3}
+                Text{visible:advancedOpen;width:parent.width-32;x:16;text:"Версия модели: демонстрационный UI-мост\nПорог уверенности и сглаживание будут подключены через Python-бэкенд";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.3}
             }
         }
         AppCard {
@@ -53,7 +53,7 @@ Item {
                 Rectangle{width:64;height:64;radius:32;color:Style.Theme.lilacSoft;Text{anchors.centerIn:parent;text:"♙";font.pixelSize:28;color:"#33275C"}}
                 Column{width:parent.width-300;spacing:4;anchors.verticalCenter:parent.verticalCenter
                     Text{text:"Персональная калибровка";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:16;font.weight:Font.Bold}
-                    Text{width:parent.width;text:"Настройте PostureFlow под вашу нейтральную позу сидя.";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}
+                    Text{width:parent.width;text:"Настройте PostureFlow под вашу нейтральную позу сидя";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}
                     Rectangle{width:parent.width;height:52;radius:12;color:Style.Theme.goodSoft
                         Row{anchors.fill:parent;anchors.margins:12;spacing:10;Rectangle{width:20;height:20;radius:10;color:"#80BB3A";Text{anchors.centerIn:parent;text:"✓";color:"white";font.pixelSize:13}}Column{spacing:2;Text{text:"Статус: откалибровано";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:11;font.weight:Font.DemiBold}Text{text:"Последняя калибровка: "+appState.lastCalibration;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:10}}}
                     }
@@ -61,7 +61,7 @@ Item {
                 AppButton{width:195;text:"Повторить калибровку";baseColor:Style.Theme.lime;hoverColor:"#E1F69A";textColor:Style.Theme.textPrimary;anchors.verticalCenter:parent.verticalCenter;onClicked:appState.startCalibration()}
             }
         }
-        AppCard{Layout.fillWidth:true;Layout.preferredHeight:72;cardColor:Style.Theme.lilacSoft;strokeColor:"#E0D7F6";Text{anchors.fill:parent;anchors.margins:16;text:"ⓘ   Калибровка помогает PostureFlow запомнить вашу нейтральную позу и точнее определять её изменения во время работы.";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;verticalAlignment:Text.AlignVCenter}}
+        AppCard{Layout.fillWidth:true;Layout.preferredHeight:72;cardColor:Style.Theme.lilacSoft;strokeColor:"#E0D7F6";Text{anchors.fill:parent;anchors.margins:16;text:"ⓘ   Калибровка помогает PostureFlow запомнить вашу нейтральную позу и точнее определять её изменения во время работы";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;verticalAlignment:Text.AlignVCenter}}
         Item{Layout.fillHeight:true}
     }
 }

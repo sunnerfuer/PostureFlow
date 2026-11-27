@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
+import time
+
+from . import session_repository as sessions
 from PySide6.QtCore import QObject, Property, Signal, Slot, QTimer
 
 from .mock_data import (
     DASHBOARD_SUMMARY, STATISTICS_SUMMARY, WEEKLY_QUALITY, WEEKLY_LABELS, CORRECTIONS_BY_DAY,
-    POSTURE_DISTRIBUTION, RECENT_EVENTS_BY_STATE, HISTORY_SESSIONS,
+    POSTURE_DISTRIBUTION, RECENT_EVENTS_BY_STATE,
 )
 
 
@@ -20,10 +23,14 @@ class AppState(QObject):
     currentPageChanged = Signal()
     postureChanged = Signal()
     monitoringChanged = Signal()
+    cameraStartRequested = Signal()
+    cameraResumeRequested = Signal()
     sessionChanged = Signal()
     skeletonChanged = Signal()
     recentEventsChanged = Signal()
     selectedSessionChanged = Signal()
+    historySessionsChanged = Signal()
+    historyErrorChanged = Signal()
     settingsCategoryChanged = Signal()
     calibrationChanged = Signal()
 
@@ -32,13 +39,27 @@ class AppState(QObject):
         self._current_page = "dashboard"
         self._posture_key = "good"
         self._confidence = 92
-        self._monitoring_state = "active"  # not_started | active | paused
-        self._elapsed_seconds = 42 * 60 + 16
-        self._good_minutes = 31
-        self._correction_count = 6
+        # The original UI was initialized with a fictional active session.
+        # A real session starts only after the user presses Start.
+        self._monitoring_state = "not_started"  # not_started | active | paused
+        self._camera_ready = False
+        self._elapsed_seconds = 0
+        self._good_minutes = 0
+        self._correction_count = 0
+        self._session_id = None
+        self._started_at_local = None
+        self._started_monotonic = None
+        self._pause_started_monotonic = None
+        self._total_paused = 0.0
+        self._last_checkpoint_second = -1
+        self._current_user_id = None  # None marks a local guest session.
+        sessions.prepare_storage()
         self._skeleton_visible = True
         self._settings_category = "camera"
-        self._selected_session = dict(HISTORY_SESSIONS[0])
+        self._selected_session = {}
+        self._history_sessions = []
+        self._history_error = ""
+        self.refreshHistory()
         self._calibration_active = False
         self._calibration_step = 1
         self._calibration_countdown = 3
@@ -49,11 +70,44 @@ class AppState(QObject):
         self._session_timer = QTimer(self)
         self._session_timer.setInterval(1000)
         self._session_timer.timeout.connect(self._tick_session)
-        self._session_timer.start()
+
 
         self._calibration_timer = QTimer(self)
         self._calibration_timer.setInterval(1000)
         self._calibration_timer.timeout.connect(self._tick_calibration)
+
+    # ---------- current local history owner ----------
+    @Slot(str)
+    def setCurrentUserId(self, user_id: str):
+        new_user_id = (user_id or "").strip() or None
+        if self._current_user_id == new_user_id:
+            return
+
+        # Never carry an active session into a different account.
+        if self._session_id is not None:
+            self.shutdown()
+            if self._session_id is not None:
+                # The database will recover its last checkpoint on next launch.
+                # In this rare error case, never keep an old user's session active.
+                print("[SQLite] Сеанс не удалось завершить при смене аккаунта")
+                self._session_id = None
+                self._monitoring_state = "not_started"
+                self._camera_ready = False
+                self._started_monotonic = None
+                self._pause_started_monotonic = None
+                self._started_at_local = None
+                self._session_timer.stop()
+                self._elapsed_seconds = 0
+                self.monitoringChanged.emit()
+                self.sessionChanged.emit()
+
+        self._current_user_id = new_user_id
+        self._selected_session = {}
+        self.selectedSessionChanged.emit()
+        self.refreshHistory()
+
+        if self._current_page in ("historyDetail", "live"):
+            self.navigate("dashboard")
 
     # ---------- navigation ----------
     @Property(str, notify=currentPageChanged)
@@ -65,6 +119,8 @@ class AppState(QObject):
         if page == self._current_page:
             return
         self._current_page = page
+        if page == "history":
+            self.refreshHistory()
         self.currentPageChanged.emit()
 
     # ---------- posture / monitoring ----------
@@ -83,17 +139,17 @@ class AppState(QObject):
     @Property(str, notify=postureChanged)
     def postureMessage(self):
         return {
-            "good": "Положение выглядит сбалансированным.",
-            "forward": "Слегка отведите корпус назад.",
-            "left": "Верните плечи ближе к центру.",
+            "good": "Положение выглядит сбалансированным",
+            "forward": "Слегка отведите корпус назад",
+            "left": "Верните плечи ближе к центру",
         }[self._posture_key]
 
     @Property(str, notify=postureChanged)
     def postureTip(self):
         return {
-            "good": "Вы сидите хорошо. Расслабьте плечи и продолжайте работать в обычном режиме.",
-            "forward": "Слегка отведите корпус назад и расслабьте шею. Расположите плечи над тазом.",
-            "left": "Мягко верните плечи к центру. Держите корпус ровно и не наклоняйтесь в сторону.",
+            "good": "Вы сидите хорошо. Расслабьте плечи и продолжайте работать в обычном режиме",
+            "forward": "Слегка отведите корпус назад и расслабьте шею. Расположите плечи над тазом",
+            "left": "Мягко верните плечи к центру. Держите корпус ровно и не наклоняйтесь в сторону",
         }[self._posture_key]
 
     @Property(int, notify=postureChanged)
@@ -111,10 +167,16 @@ class AppState(QObject):
 
     @Slot(str)
     def applyBackendMonitoringState(self, state: str):
-        if state not in ("not_started", "active", "paused"):
-            return
-        self._monitoring_state = state
-        self.monitoringChanged.emit()
+        # Keep backend-initiated changes consistent with database transitions.
+        if state == "active":
+            if self._monitoring_state == "paused":
+                self.resumeMonitoring()
+            elif self._monitoring_state == "not_started":
+                self.startMonitoring()
+        elif state == "paused":
+            self.pauseMonitoring()
+        elif state == "not_started":
+            self.endMonitoring()
 
     @Slot(bool, str)
     def applyBackendCalibration(self, ok: bool, display_date: str):
@@ -128,12 +190,8 @@ class AppState(QObject):
         if key not in ("good", "forward", "left"):
             return
         self._posture_key = key
-        if key == "good":
-            self._confidence, self._good_minutes, self._correction_count = 92, 31, 6
-        elif key == "forward":
-            self._confidence, self._good_minutes, self._correction_count = 89, 29, 7
-        else:
-            self._confidence, self._good_minutes, self._correction_count = 91, 30, 7
+        # Demo posture selection must not create fabricated session metrics.
+        self._confidence = {"good": 92, "forward": 89, "left": 91}[key]
         self.postureChanged.emit()
         self.recentEventsChanged.emit()
         self.sessionChanged.emit()
@@ -146,29 +204,141 @@ class AppState(QObject):
     def monitoringActive(self):
         return self._monitoring_state == "active"
 
+    @Property(str, notify=sessionChanged)
+    def sessionStartedAtText(self):
+        if self._started_at_local is None:
+            return "Сеанс не начат"
+        return "Начат в " + self._started_at_local.strftime("%H:%M")
+
+    def _timing_values(self):
+        if self._started_monotonic is None:
+            return 0, 0
+        now = time.monotonic()
+        duration = max(0.0, now - self._started_monotonic)
+        paused = self._total_paused
+        if self._pause_started_monotonic is not None:
+            paused += now - self._pause_started_monotonic
+        # Duration is total wall time, paused is a subset of duration.
+        return int(duration), min(int(duration), int(paused))
+
+    def _update_elapsed(self):
+        duration, paused = self._timing_values()
+        value = max(0, duration - paused)
+        if value != self._elapsed_seconds:
+            self._elapsed_seconds = value
+            self.sessionChanged.emit()
+        return duration, paused
+
+    def _report_storage_error(self, exc):
+        print("[SQLite] Не удалось сохранить сеанс:", type(exc).__name__, str(exc))
+
+    @Slot(bool)
+    def setCameraReady(self, ready: bool):
+        ready = bool(ready)
+        if ready == self._camera_ready:
+            return
+        self._camera_ready = ready
+        # An unexpected camera stop must not count as monitoring time.
+        if not ready and self._monitoring_state == "active":
+            self.pauseMonitoring()
+
     @Slot()
     def startMonitoring(self):
+        if self._monitoring_state != "not_started":
+            return
+        if not self._camera_ready:
+            self.cameraStartRequested.emit()
+            return
+        try:
+            session_id, _ = sessions.create_session(self._current_user_id)
+        except Exception as exc:
+            self._report_storage_error(exc)
+            return
+        self._session_id = session_id
+        self._started_at_local = datetime.now()
+        self._started_monotonic = time.monotonic()
+        self._pause_started_monotonic = None
+        self._total_paused = 0.0
+        self._last_checkpoint_second = -1
+        self._elapsed_seconds = 0
+        self._good_minutes = 0
+        self._correction_count = 0
         self._monitoring_state = "active"
+        self._session_timer.start()
         self.monitoringChanged.emit()
+        self.sessionChanged.emit()
 
     @Slot()
     def pauseMonitoring(self):
-        if self._monitoring_state == "active":
-            self._monitoring_state = "paused"
-            self.monitoringChanged.emit()
+        if self._monitoring_state != "active" or not self._session_id:
+            return
+        try:
+            duration, paused = self._update_elapsed()
+            sessions.update_progress(self._session_id, duration, paused)
+            sessions.pause_session(self._session_id)
+        except Exception as exc:
+            self._report_storage_error(exc)
+            return
+        self._pause_started_monotonic = time.monotonic()
+        self._monitoring_state = "paused"
+        self._camera_ready = False
+        self.monitoringChanged.emit()
 
     @Slot()
     def resumeMonitoring(self):
-        if self._monitoring_state == "paused":
-            self._monitoring_state = "active"
-            self.monitoringChanged.emit()
+        if self._monitoring_state != "paused" or not self._session_id:
+            return
+        if not self._camera_ready:
+            self.cameraResumeRequested.emit()
+            return
+        now = time.monotonic()
+        paused_after = self._total_paused + (
+            now - self._pause_started_monotonic
+        )
+        duration = int(now - self._started_monotonic)
+        try:
+            sessions.resume_session(
+                self._session_id, duration, min(duration, int(paused_after))
+            )
+        except Exception as exc:
+            self._report_storage_error(exc)
+            return
+        self._total_paused = paused_after
+        self._pause_started_monotonic = None
+        self._monitoring_state = "active"
+        self._update_elapsed()
+        self.monitoringChanged.emit()
 
-    @Slot()
-    def endMonitoring(self):
+    def _stop_session(self, status):
+        if self._monitoring_state == "not_started" or not self._session_id:
+            return
+        duration, paused = self._update_elapsed()
+        try:
+            sessions.finish_session(self._session_id, duration, paused, status)
+        except Exception as exc:
+            self._report_storage_error(exc)
+            return
         self._monitoring_state = "not_started"
+        self._camera_ready = False
+        self._session_id = None
+        self._started_monotonic = None
+        self._pause_started_monotonic = None
+        self._started_at_local = None
+        self._session_timer.stop()
         self._elapsed_seconds = 0
         self.monitoringChanged.emit()
         self.sessionChanged.emit()
+        self.refreshHistory()
+
+    @Slot()
+    def endMonitoring(self):
+        self._stop_session("completed")
+
+    @Slot()
+    def shutdown(self):
+        # Called when the window closes. Unexpected crashes are recovered
+        # as interrupted during the next application startup.
+        self._stop_session("interrupted")
 
     @Property(str, notify=sessionChanged)
     def elapsedText(self):
@@ -186,9 +356,17 @@ class AppState(QObject):
         return self._correction_count
 
     def _tick_session(self):
-        if self._monitoring_state == "active":
-            self._elapsed_seconds += 1
-            self.sessionChanged.emit()
+        if self._monitoring_state not in ("active", "paused"):
+            return
+        duration, paused = self._update_elapsed()
+        # Checkpoint the active or paused session approximately every 5 s,
+        # limiting data loss if the application closes unexpectedly.
+        if duration // 5 != self._last_checkpoint_second // 5:
+            try:
+                sessions.update_progress(self._session_id, duration, paused)
+                self._last_checkpoint_second = duration
+            except Exception as exc:
+                self._report_storage_error(exc)
 
     @Property(bool, notify=skeletonChanged)
     def skeletonVisible(self):
@@ -229,21 +407,49 @@ class AppState(QObject):
     def recentEvents(self):
         return RECENT_EVENTS_BY_STATE[self._posture_key]
 
-    @Property("QVariantList", constant=True)
+    @Property("QVariantList", notify=historySessionsChanged)
     def historySessions(self):
-        return HISTORY_SESSIONS
+        return self._history_sessions
 
-    # ---------- history ----------
+    @Property(str, notify=historyErrorChanged)
+    def historyError(self):
+        return self._history_error
+
+    # ---------- real SQLite history ----------
+    @Slot()
+    def refreshHistory(self):
+        try:
+            records = sessions.list_sessions(user_id=self._current_user_id)
+            error = ""
+        except Exception as exc:
+            self._report_storage_error(exc)
+            records = []
+            error = "Не удалось загрузить историю из SQLite"
+        self._history_sessions = records
+        self._history_error = error
+        self.historySessionsChanged.emit()
+        self.historyErrorChanged.emit()
+
     @Property("QVariantMap", notify=selectedSessionChanged)
     def selectedSession(self):
         return self._selected_session
 
     @Slot(int)
     def openSession(self, index: int):
-        if 0 <= index < len(HISTORY_SESSIONS):
-            self._selected_session = dict(HISTORY_SESSIONS[index])
-            self.selectedSessionChanged.emit()
-            self.navigate("historyDetail")
+        if not 0 <= index < len(self._history_sessions):
+            return
+        session_id = self._history_sessions[index]["id"]
+        try:
+            record = sessions.get_session_detail(session_id, user_id=self._current_user_id)
+        except Exception as exc:
+            self._report_storage_error(exc)
+            return
+        if record is None:
+            self.refreshHistory()
+            return
+        self._selected_session = record
+        self.selectedSessionChanged.emit()
+        self.navigate("historyDetail")
 
     @Slot()
     def backToHistory(self):
@@ -337,8 +543,9 @@ class AppState(QObject):
     @Slot()
     def finishCalibrationAndMonitor(self):
         self.finishCalibration()
-        self.startMonitoring()
         self.navigate("live")
+        # Wait until the Live Monitoring Loader has created WebcamPreview.
+        QTimer.singleShot(0, self.startMonitoring)
 
     def _tick_calibration(self):
         if self._calibration_step != 3:

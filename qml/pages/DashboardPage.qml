@@ -26,7 +26,7 @@ Item {
         PageHeader {
             Layout.fillWidth: true
             title: "Главная"
-            subtitle: "Краткая сводка по вашей осанке за сегодня."
+            subtitle: "Краткая сводка по вашей осанке за сегодня"
         }
 
         RowLayout {
@@ -55,7 +55,7 @@ Item {
                             c.beginPath();c.arc(width-2,height-(v[v.length-1]-20)*1.2,4,0,Math.PI*2);c.fillStyle="#7651D8";c.fill()
                         }
                     }
-                    Text { text:"Сегодня вы дольше сохраняете нейтральную позу."; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily; font.pixelSize:12 }
+                    Text { text:"Сегодня вы дольше сохраняете нейтральную позу"; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily; font.pixelSize:12 }
                 }
             }
 
@@ -108,7 +108,7 @@ Item {
                     Text { text:"42 мин"; color:"white"; font.family:Style.Theme.fontFamily; font.pixelSize:36; font.weight:Font.Bold }
                     Row { spacing:8; Rectangle{width:11;height:11;radius:6;color:Style.Theme.good;anchors.verticalCenter:parent.verticalCenter} Text{text:"Хорошая осанка";color:"#E6E5EA";font.family:Style.Theme.fontFamily;font.pixelSize:14} }
                     AppButton { width:parent.width;height:42;text:"Открыть  →";baseColor:"white";hoverColor:"#F3F2F4";textColor:Style.Theme.textPrimary;onClicked:appState.navigate("live") }
-                    Text { width:parent.width;text:"Начните или продолжите мониторинг,\nчтобы отслеживать осанку в реальном времени.";color:"#B7B6C0";font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.3 }
+                    Text { width:parent.width;text:"Начните или продолжите мониторинг,\nчтобы отслеживать осанку в реальном времени";color:"#B7B6C0";font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.3 }
                 }
             }
         }

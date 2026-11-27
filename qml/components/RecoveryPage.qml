@@ -171,7 +171,7 @@ Item {
                         Text {
                             width: parent.width
                             wrapMode: Text.WordWrap
-                            text: "В письме нажмите правой кнопкой на «Reset password» и выберите «Копировать адрес ссылки». Не открывайте ссылку в браузере."
+                            text: "В письме нажмите правой кнопкой на «Reset password» и выберите «Копировать адрес ссылки». Не открывайте ссылку в браузере"
 
                             color: "#857C72"
                             font.pixelSize: 12
@@ -334,7 +334,7 @@ Item {
 
                                     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                                         root.hasError = true
-                                        root.message = "Введите корректную почту."
+                                        root.message = "Введите корректную почту"
                                         return
                                     }
 
@@ -344,19 +344,19 @@ Item {
 
                                 if (!linkField.text.trim()) {
                                     root.hasError = true
-                                    root.message = "Вставьте ссылку из письма."
+                                    root.message = "Вставьте ссылку из письма"
                                     return
                                 }
 
                                 if (passwordField.text.length < 8) {
                                     root.hasError = true
-                                    root.message = "Пароль должен содержать минимум 8 символов."
+                                    root.message = "Пароль должен содержать минимум 8 символов"
                                     return
                                 }
 
                                 if (passwordField.text !== repeatField.text) {
                                     root.hasError = true
-                                    root.message = "Пароли не совпадают."
+                                    root.message = "Пароли не совпадают"
                                     return
                                 }
 

@@ -14,7 +14,7 @@ Item {
             Layout.fillWidth:true;Layout.preferredHeight:62
             Column{Layout.fillWidth:true;spacing:4
                 Text{text:"Камера";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}
-                Text{text:"Выберите камеру для мониторинга осанки.";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}
+                Text{text:"Выберите камеру для мониторинга осанки";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}
             }
             Rectangle{Layout.preferredWidth:150;Layout.preferredHeight:42;radius:21;color:Style.Theme.goodSoft;Row{anchors.centerIn:parent;spacing:8;Text{text:"▣";font.pixelSize:16}Text{text:"Камера готова";font.family:Style.Theme.fontFamily;font.pixelSize:12;font.weight:Font.DemiBold}}}
         }
@@ -51,7 +51,7 @@ Item {
                     Layout.fillWidth:true;Layout.preferredHeight:110;cardColor:Style.Theme.lilacSoft;strokeColor:"#E0D7F6"
                     Row{anchors.fill:parent;anchors.margins:18;spacing:14
                         Rectangle{width:42;height:42;radius:21;color:"#DACEFA";Text{anchors.centerIn:parent;text:"ⓘ";font.pixelSize:19;color:"#3E3471"}}
-                        Column{width:parent.width-60;spacing:4;Text{text:"Хорошее освещение помогает";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;text:"Для лучшего результата убедитесь, что верхняя часть тела и плечи хорошо видны.";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.2}}
+                        Column{width:parent.width-60;spacing:4;Text{text:"Хорошее освещение помогает";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;text:"Для лучшего результата убедитесь, что верхняя часть тела и плечи хорошо видны";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.2}}
                     }
                 }
                 Item{Layout.fillHeight:true}

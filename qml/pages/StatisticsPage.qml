@@ -44,7 +44,7 @@ Item {
             Column {
                 anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; spacing:3
                 Text{text:"Статистика";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:Style.Theme.pageTitle;font.weight:Font.Bold}
-                Text{text:"Посмотрите, как меняется ваша осанка со временем.";color:"#657095";font.family:Style.Theme.fontFamily;font.pixelSize:14}
+                Text{text:"Посмотрите, как меняется ваша осанка со временем";color:"#657095";font.family:Style.Theme.fontFamily;font.pixelSize:14}
             }
             Row {
                 anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;spacing:16
@@ -125,7 +125,7 @@ Item {
                 Column{anchors.fill:parent;anchors.margins:20;spacing:10
                     Text{text:"Стабильность";color:"#403273";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.Bold}
                     Row{spacing:8;Text{text:appState.statisticsSummary.consistencyDays+" / 7";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:38;font.weight:Font.Bold}Text{text:"дней";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:21;font.weight:Font.DemiBold;anchors.bottom:parent.bottom; anchors.bottomMargin:5}}
-                    Text{width:parent.width;text:"В течение пяти дней на этой неделе вы сохраняли нейтральную позу не менее 75% времени.";wrapMode:Text.WordWrap;color:"#596080";font.family:Style.Theme.fontFamily;font.pixelSize:13;lineHeight:1.25}
+                    Text{width:parent.width;text:"В течение пяти дней на этой неделе вы сохраняли нейтральную позу не менее 75% времени";wrapMode:Text.WordWrap;color:"#596080";font.family:Style.Theme.fontFamily;font.pixelSize:13;lineHeight:1.25}
                 }
             }
         }

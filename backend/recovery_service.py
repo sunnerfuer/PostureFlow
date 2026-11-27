@@ -40,12 +40,12 @@ class RecoveryWorker(QThread):
                     or link.netloc != project.netloc
                     or link.path.rstrip("/") != "/auth/v1/verify"
                 ):
-                    raise ValueError("Неверный адрес ссылки восстановления.")
+                    raise ValueError("Неверный адрес ссылки восстановления")
 
                 params = parse_qs(link.query)
 
                 if params.get("type", [""])[0] != "recovery":
-                    raise ValueError("Эта ссылка не предназначена для сброса пароля.")
+                    raise ValueError("Эта ссылка не предназначена для сброса пароля")
 
                 token = (
                     params.get("token_hash", [""])[0]
@@ -53,7 +53,7 @@ class RecoveryWorker(QThread):
                 )
 
                 if not token:
-                    raise ValueError("В ссылке отсутствует токен восстановления.")
+                    raise ValueError("В ссылке отсутствует токен восстановления")
 
                 verification = client.auth.verify_otp({
                     "token_hash": token,
@@ -61,7 +61,7 @@ class RecoveryWorker(QThread):
                 })
 
                 if verification.session is None:
-                    raise ValueError("Ссылка недействительна или устарела.")
+                    raise ValueError("Ссылка недействительна или устарела")
 
                 client.auth.update_user({
                     "password": self.password
@@ -75,13 +75,13 @@ class RecoveryWorker(QThread):
             if isinstance(exc, ValueError):
                 error = str(exc)
             elif "rate limit" in message:
-                error = "Слишком много запросов. Попробуйте позже."
+                error = "Слишком много запросов. Попробуйте позже"
             elif "expired" in message or "invalid" in message:
-                error = "Ссылка недействительна или устарела. Запросите новую."
+                error = "Ссылка недействительна или устарела. Запросите новую"
             elif "password" in message:
-                error = "Новый пароль не соответствует требованиям Supabase."
+                error = "Новый пароль не соответствует требованиям Supabase"
             else:
-                error = "Не удалось выполнить операцию. Проверьте интернет."
+                error = "Не удалось выполнить операцию. Проверьте интернет"
 
             self.resultReady.emit("error", error)
 
@@ -121,7 +121,7 @@ class RecoveryService(QObject):
             return
 
         if not self._url or not self._key:
-            self.errorOccurred.emit("Не найдены настройки Supabase.")
+            self.errorOccurred.emit("Не найдены настройки Supabase")
             return
 
         self._worker = RecoveryWorker(

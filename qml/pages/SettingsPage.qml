@@ -26,7 +26,7 @@ Flickable {
         PageHeader {
             Layout.fillWidth: true
             title: "Настройки"
-            subtitle: "Настройте PostureFlow под себя."
+            subtitle: "Настройте PostureFlow под себя"
         }
 
         Item {
@@ -54,7 +54,7 @@ Flickable {
 
                         selected: appState.settingsCategory
 
-                        onChoose: appState.setSettingsCategory(key)
+                        onChoose: function(key) {appState.setSettingsCategory(key)}
                     }
                 }
 

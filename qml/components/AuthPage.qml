@@ -39,7 +39,7 @@ Item {
             root.noticeText =
                 "Регистрация выполнена. Проверьте почту " +
                 "и подтвердите адрес по ссылке из письма. " +
-                "После этого вернитесь к форме входа."
+                "После этого вернитесь к форме входа"
 
             passwordField.text = ""
             confirmationField.text = ""
@@ -66,24 +66,24 @@ Item {
         noticeText = ""
 
         if (isRegister && nameField.text.trim().length < 2) {
-            errorText = "Укажите имя — хотя бы два символа."
+            errorText = "Укажите имя — хотя бы два символа"
             return
         }
 
         var email = emailField.text.trim()
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            errorText = "Введите корректный адрес электронной почты."
+            errorText = "Введите корректный адрес электронной почты"
             return
         }
 
         if (passwordField.text.length < 8) {
-            errorText = "Пароль должен содержать не менее 8 символов."
+            errorText = "Пароль должен содержать не менее 8 символов"
             return
         }
 
         if (isRegister && passwordField.text !== confirmationField.text) {
-            errorText = "Пароли не совпадают."
+            errorText = "Пароли не совпадают"
             return
         }
 

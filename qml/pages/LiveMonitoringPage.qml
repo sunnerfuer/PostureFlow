@@ -20,7 +20,7 @@ Flickable {
         PageHeader {
             Layout.fillWidth: true
             title: "Мониторинг"
-            subtitle: "Во время сеанса осанка анализируется локально."
+            subtitle: "Во время сеанса осанка анализируется локально"
         }
 
         RowLayout {
@@ -42,7 +42,7 @@ Flickable {
                         Layout.fillHeight: true
                         postureKey: appState.postureKey
                         skeletonVisible: appState.skeletonVisible
-                        live: appState.monitoringState === "active"
+                        live: true // Camera may start before the SQLite session starts
                         onAccessDenied: appState.pauseMonitoring()
                         onSkeletonToggled: appState.setSkeletonVisible(checked)
                     }
@@ -91,7 +91,7 @@ Flickable {
                         anchors.fill:parent;anchors.margins:18;spacing:7
                         Text{text:"СЕАНС";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10;font.weight:Font.Bold;font.letterSpacing:1.2}
                         Text{text:appState.elapsedText;color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:35;font.weight:Font.Bold}
-                        Text{text:"Начат в 19:48";color:"#B9B8C2";font.family:Style.Theme.fontFamily;font.pixelSize:12}
+                        Text{text:appState.sessionStartedAtText;color:"#B9B8C2";font.family:Style.Theme.fontFamily;font.pixelSize:12}
                         Rectangle{width:parent.width;height:1;color:"#FFFFFF20"}
                         Row{width:parent.width;height:48
                             Column{width:parent.width/2;spacing:4

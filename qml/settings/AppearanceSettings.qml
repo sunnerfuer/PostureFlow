@@ -11,7 +11,7 @@ Item {
     property int densityIndex:0
     ColumnLayout {
         anchors.fill:parent;anchors.margins:30;spacing:18
-        Column{spacing:4;Text{text:"Оформление";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте внешний вид PostureFlow под себя.";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
+        Column{spacing:4;Text{text:"Оформление";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте внешний вид PostureFlow под себя";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
         AppCard {
             Layout.fillWidth:true;Layout.preferredHeight:170
             Column{anchors.fill:parent;anchors.margins:20;spacing:14
@@ -41,7 +41,7 @@ Item {
             Column{anchors.fill:parent;anchors.margins:20;spacing:14
                 Text{text:"Плотность интерфейса";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:14;font.weight:Font.Bold}
                 SegmentedControl{width:340;options:["Комфортная","Компактная"];currentIndex:densityIndex;onSelected:densityIndex=index}
-                Text{text:"Комфортные отступы соответствуют основному макету приложения.";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}
+                Text{text:"Комфортные отступы соответствуют основному макету приложения";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}
             }
         }
         Item{Layout.fillHeight:true}

@@ -51,6 +51,7 @@ ApplicationWindow {
         }
 
     function onSignedOut(message) {
+        appState.shutdown()
         window.sessionAccepted = false
         window.sessionChecked = true
 
@@ -102,7 +103,7 @@ ApplicationWindow {
             Layout.preferredWidth: Style.Theme.sidebarWidth
             Layout.fillHeight: true
 
-            onNavigate: appState.navigate(page)
+            onNavigate: function(page) {appState.navigate(page)}
         }
 
         Rectangle {

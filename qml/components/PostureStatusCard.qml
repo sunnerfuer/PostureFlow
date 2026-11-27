@@ -5,7 +5,7 @@ AppCard {
     id: root
     property string postureKey: "good"
     property string postureLabel: "ХОРОШАЯ ОСАНКА"
-    property string message: "Положение выглядит сбалансированным."
+    property string message: "Положение выглядит сбалансированным"
     property int confidence: 92
     property color accent: Style.Theme.postureColor(postureKey)
     cardColor: Style.Theme.postureSoftColor(postureKey)

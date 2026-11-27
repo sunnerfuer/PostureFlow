@@ -23,7 +23,7 @@ def save_session(session):
         or not session.refresh_token
     ):
         raise ValueError(
-            "Сервер не вернул данные сессии."
+            "Сервер не вернул данные сессии"
         )
 
     keyring.set_password(
@@ -52,6 +52,7 @@ def delete_session():
 class AuthWorker(QThread):
 
     resultReady = Signal(str, str)
+    profileReady = Signal(str, str, str)
 
     def __init__(
         self,
@@ -81,6 +82,10 @@ class AuthWorker(QThread):
                 self._signout()
                 return
 
+            if self.action == "update_name":
+                self._update_name()
+                return
+
             client = create_client(
                 self.url,
                 self.key
@@ -99,6 +104,7 @@ class AuthWorker(QThread):
 
                 if response.session is not None:
                     save_session(response.session)
+                    self._emit_profile(response.user)
 
                     self.resultReady.emit(
                         "signed_in",
@@ -114,7 +120,7 @@ class AuthWorker(QThread):
                 else:
                     self.resultReady.emit(
                         "error",
-                        "Не удалось создать аккаунт."
+                        "Не удалось создать аккаунт"
                     )
 
             elif self.action == "signin":
@@ -128,6 +134,7 @@ class AuthWorker(QThread):
                     and response.session is not None
                 ):
                     save_session(response.session)
+                    self._emit_profile(response.user)
 
                     self.resultReady.emit(
                         "signed_in",
@@ -137,17 +144,68 @@ class AuthWorker(QThread):
                 else:
                     self.resultReady.emit(
                         "error",
-                        "Не удалось выполнить вход."
+                        "Не удалось выполнить вход"
                     )
 
         except Exception as exc:
-            self.resultReady.emit(
-                "error",
-                self._human_error(exc)
+            status = (
+                "profile_error"
+                if self.action == "update_name"
+                else "error"
             )
+            self.resultReady.emit(status, self._human_error(exc))
 
         finally:
             self.password = ""
+
+    def _emit_profile(self, user):
+        if user is None:
+            return
+
+        metadata = user.user_metadata or {}
+        name = str(metadata.get("name") or "").strip()
+        email = str(user.email or "").strip()
+        user_id = str(user.id or "").strip()
+        self.profileReady.emit(name, email, user_id)
+
+    def _update_name(self):
+        stored = keyring.get_password(SERVICE_NAME, CREDENTIAL_NAME)
+        if not stored:
+            self.resultReady.emit(
+                "profile_error",
+                "Для изменения имени необходимо войти в аккаунт"
+            )
+            return
+
+        tokens = json.loads(stored)
+        client = create_client(self.url, self.key)
+
+        response = client.auth.set_session(
+            tokens["access_token"],
+            tokens["refresh_token"]
+        )
+        if response.session is None:
+            self.resultReady.emit(
+                "profile_error",
+                "Сессия истекла. Войдите в аккаунт заново"
+            )
+            return
+
+        # Сохраняем обновлённую пару токенов перед изменением профиля.
+        save_session(response.session)
+        updated = client.auth.update_user({
+            "data": {"name": self.name}
+        })
+
+        if updated.user is None:
+            self.resultReady.emit(
+                "profile_error",
+                "Не удалось сохранить имя в Supabase"
+            )
+            return
+
+        self._emit_profile(updated.user)
+        self.resultReady.emit("profile_updated", "")
 
     def _restore(self):
         try:
@@ -213,6 +271,7 @@ class AuthWorker(QThread):
                     )
                     return
 
+                self._emit_profile(user_response.user)
                 self.resultReady.emit(
                     "restore_ok",
                     ""
@@ -245,7 +304,7 @@ class AuthWorker(QThread):
                     self.resultReady.emit(
                         "restore_error",
                         "Не удалось проверить сохранённый вход. "
-                        "Проверьте подключение к интернету."
+                        "Проверьте подключение к интернету"
                     )
 
         except Exception as exc:
@@ -256,7 +315,7 @@ class AuthWorker(QThread):
 
             self.resultReady.emit(
                 "restore_error",
-                "Не удалось прочитать сохранённую сессию Windows."
+                "Не удалось прочитать сохранённую сессию Windows"
             )
 
     def _signout(self):
@@ -274,7 +333,7 @@ class AuthWorker(QThread):
 
             self.resultReady.emit(
                 "error",
-                "Не удалось получить сохранённую сессию Windows."
+                "Не удалось получить сохранённую сессию Windows"
             )
             return
 
@@ -289,7 +348,7 @@ class AuthWorker(QThread):
 
                 if not self.url or not self.key:
                     raise ValueError(
-                        "Отсутствуют настройки Supabase."
+                        "Отсутствуют настройки Supabase"
                     )
 
                 client = create_client(
@@ -315,7 +374,7 @@ class AuthWorker(QThread):
                 warning = (
                     "Вы вышли из приложения, "
                     "но завершение сессии на сервере "
-                    "не удалось подтвердить."
+                    "не удалось подтвердить"
                 )
 
         try:
@@ -330,7 +389,7 @@ class AuthWorker(QThread):
             self.resultReady.emit(
                 "error",
                 "Не удалось удалить сохранённую "
-                "авторизацию Windows."
+                "авторизацию Windows"
             )
             return
 
@@ -346,14 +405,14 @@ class AuthWorker(QThread):
         if "email not confirmed" in message:
             return (
                 "Подтвердите электронную почту "
-                "по ссылке из письма."
+                "по ссылке из письма"
             )
 
         if "invalid login credentials" in message:
-            return "Неверная почта или пароль."
+            return "Неверная почта или пароль"
 
         if "already registered" in message:
-            return "Этот адрес уже зарегистрирован."
+            return "Этот адрес уже зарегистрирован"
 
         if (
             "rate limit" in message
@@ -361,7 +420,7 @@ class AuthWorker(QThread):
         ):
             return (
                 "Слишком много попыток. "
-                "Попробуйте позже."
+                "Попробуйте позже"
             )
 
         if (
@@ -373,7 +432,7 @@ class AuthWorker(QThread):
         ):
             return (
                 "Пароль не соответствует "
-                "требованиям безопасности."
+                "требованиям безопасности"
             )
 
         if (
@@ -382,12 +441,12 @@ class AuthWorker(QThread):
         ):
             return (
                 "Не удалось сохранить вход "
-                "в хранилище Windows."
+                "в хранилище Windows"
             )
 
         return (
             "Не удалось выполнить запрос к Supabase. "
-            "Проверьте подключение и повторите попытку."
+            "Проверьте подключение и повторите попытку"
         )
 
 
@@ -398,6 +457,10 @@ class AuthService(QObject):
     confirmationRequired = Signal()
     restoreFinished = Signal(bool)
     errorOccurred = Signal(str)
+    profileChanged = Signal()
+    userIdChanged = Signal()
+    profileSaved = Signal()
+    profileErrorOccurred = Signal(str)
     busyChanged = Signal()
 
     def __init__(self, parent=None):
@@ -405,6 +468,9 @@ class AuthService(QObject):
 
         self._busy = False
         self._worker = None
+        self._user_name = ""
+        self._user_email = ""
+        self._user_id = ""
 
         self._url = os.getenv(
             "SUPABASE_URL",
@@ -419,6 +485,35 @@ class AuthService(QObject):
     @Property(bool, notify=busyChanged)
     def busy(self):
         return self._busy
+
+    @Property(str, notify=profileChanged)
+    def userName(self):
+        return self._user_name
+
+    @Property(str, notify=profileChanged)
+    def userEmail(self):
+        return self._user_email
+
+    @Property(str, notify=userIdChanged)
+    def userId(self):
+        return self._user_id
+
+    @Slot(str, str, str)
+    def _handle_profile_ready(self, name, email, user_id):
+        self._user_name = name
+        self._user_email = email
+        if self._user_id != user_id:
+            self._user_id = user_id
+            self.userIdChanged.emit()
+        self.profileChanged.emit()
+
+    def _clear_profile(self):
+        self._user_name = ""
+        self._user_email = ""
+        if self._user_id:
+            self._user_id = ""
+            self.userIdChanged.emit()
+        self.profileChanged.emit()
 
     @Slot()
     def restoreSession(self):
@@ -456,6 +551,16 @@ class AuthService(QObject):
             ""
         )
 
+    @Slot(str)
+    def updateProfileName(self, name):
+        cleaned = name.strip()
+        if len(cleaned) < 2 or len(cleaned) > 60:
+            self.profileErrorOccurred.emit(
+                "Имя должно содержать от 2 до 60 символов"
+            )
+            return
+        self._start("update_name", cleaned, "", "")
+
     def _start(
         self,
         action,
@@ -473,10 +578,14 @@ class AuthService(QObject):
                 or not self._key
             )
         ):
-            self.errorOccurred.emit(
+            message = (
                 "Не найдены SUPABASE_URL "
-                "и SUPABASE_KEY в файле .env."
+                "и SUPABASE_KEY в файле .env"
             )
+            if action == "update_name":
+                self.profileErrorOccurred.emit(message)
+            else:
+                self.errorOccurred.emit(message)
 
             if action == "restore":
                 self.restoreFinished.emit(False)
@@ -492,6 +601,9 @@ class AuthService(QObject):
             self._key
         )
 
+        self._worker.profileReady.connect(
+            self._handle_profile_ready
+        )
         self._worker.resultReady.connect(
             self._handle_result
         )
@@ -511,6 +623,7 @@ class AuthService(QObject):
             self.signedIn.emit()
 
         elif status == "signed_out":
+            self._clear_profile()
             self.signedOut.emit(message)
 
         elif status == "confirmation":
@@ -520,11 +633,18 @@ class AuthService(QObject):
             self.restoreFinished.emit(True)
 
         elif status == "restore_missing":
+            self._clear_profile()
             self.restoreFinished.emit(False)
 
         elif status == "restore_error":
             self.errorOccurred.emit(message)
             self.restoreFinished.emit(False)
+
+        elif status == "profile_updated":
+            self.profileSaved.emit()
+
+        elif status == "profile_error":
+            self.profileErrorOccurred.emit(message)
 
         else:
             self.errorOccurred.emit(message)
