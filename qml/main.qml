@@ -10,8 +10,11 @@ ApplicationWindow {
 
     width: 1440
     height: 900
-    minimumWidth: 1280
-    minimumHeight: 720
+    minimumWidth: 1100
+    minimumHeight: 600
+
+    // Keep the desktop layout proportions when the available width is smaller.
+    readonly property real workspaceScale: Math.min(1.0, contentItem.width / 1440.0)
 
     visible: true
     title: "PostureFlow"
@@ -93,7 +96,12 @@ ApplicationWindow {
     }
 
     RowLayout {
-        anchors.fill: parent
+        x: 0
+        y: 0
+        width: parent.width / Math.max(0.01, window.workspaceScale)
+        height: parent.height / Math.max(0.01, window.workspaceScale)
+        transformOrigin: Item.TopLeft
+        scale: window.workspaceScale
         spacing: 0
 
         visible: window.entryStage === "app"

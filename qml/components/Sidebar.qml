@@ -92,7 +92,7 @@ Rectangle {
             }
         }
 
-        Item { width: 1; height: Math.max(40, root.height - 62 - 5*58 - 205) }
+        Item { width: 1; height: Math.max(0, root.height - 36 - 62 - 5*48 - 82 - 1 - 54 - 8*10) }
 
         Rectangle {
             width: parent.width

@@ -7,6 +7,8 @@ import "../components"
 Flickable {
     id: root
     clip: true
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+    boundsBehavior: Flickable.StopAtBounds
     contentWidth: width
     contentHeight: Math.max(height, content.implicitHeight + Style.Theme.pagePadding * 2)
 

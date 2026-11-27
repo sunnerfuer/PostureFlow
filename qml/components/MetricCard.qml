@@ -36,6 +36,8 @@ AppCard {
                 font.pixelSize: 38
                 font.weight: Font.Bold
                 width: parent.width - 58
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 20
                 elide: Text.ElideRight
             }
             Rectangle {

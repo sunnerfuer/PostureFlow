@@ -451,6 +451,22 @@ class AppState(QObject):
         self.selectedSessionChanged.emit()
         self.navigate("historyDetail")
 
+    @Slot(str, result=str)
+    def deleteSession(self, session_id: str):
+        if not session_id or self._selected_session.get("id") != session_id:
+            return "Сеанс больше не выбран"
+        try:
+            deleted = sessions.delete_session(session_id, user_id=self._current_user_id)
+        except Exception as exc:
+            self._report_storage_error(exc)
+            return "Не удалось удалить сеанс. Попробуйте ещё раз"
+        if not deleted:
+            return "Сеанс недоступен для локального удаления"
+        self._selected_session = {}
+        self.selectedSessionChanged.emit()
+        self.refreshHistory()
+        return ""
+
     @Slot()
     def backToHistory(self):
         self.navigate("history")

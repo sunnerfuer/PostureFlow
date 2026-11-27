@@ -7,6 +7,7 @@ import "../components"
 Flickable {
     id: root
     clip: true
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
     contentWidth: width
     contentHeight: Math.max(height, content.implicitHeight + Style.Theme.pagePadding * 2)
     boundsBehavior: Flickable.StopAtBounds
@@ -274,9 +275,11 @@ Flickable {
                                 height: parent.height
                                 AppButton {
                                     anchors.centerIn: parent
-                                    width: Math.min(105, parent.width - 6)
+                                    width: Math.min(132, parent.width - 6)
                                     height: 42
                                     text: "Открыть  →"
+                                    leftPadding: 6
+                                    rightPadding: 6
                                     baseColor: "white"
                                     hoverColor: "#F7F6F4"
                                     textColor: Style.Theme.textPrimary

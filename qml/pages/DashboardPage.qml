@@ -4,22 +4,21 @@ import QtQuick.Layouts
 import "../theme" as Style
 import "../components"
 
-Item {
+Flickable {
     id: root
-    property real uiScale: Math.min(1.0, height / 900.0)
+    readonly property real uiScale: 1.0
     clip: true
+    contentWidth: width
+    contentHeight: Math.max(height, content.y + content.height + 14)
+    boundsBehavior: Flickable.StopAtBounds
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
     ColumnLayout {
         id: content
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-
-        anchors.leftMargin: Style.Theme.pagePadding
-        anchors.rightMargin: Style.Theme.pagePadding
-        anchors.topMargin: 14
-        anchors.bottomMargin: 14
+        x: Style.Theme.pagePadding
+        y: 14
+        width: Math.max(0, root.width - 2 * Style.Theme.pagePadding)
+        height: implicitHeight
 
         spacing: Math.round(16 * root.uiScale)
 
@@ -32,7 +31,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: Math.round(16 * root.uiScale)
-            Layout.preferredHeight: Math.round(250 * root.uiScale)
+            Layout.preferredHeight: Math.round(260 * root.uiScale)
 
             AppCard {
                 Layout.fillWidth: true
@@ -55,7 +54,7 @@ Item {
                             c.beginPath();c.arc(width-2,height-(v[v.length-1]-20)*1.2,4,0,Math.PI*2);c.fillStyle="#7651D8";c.fill()
                         }
                     }
-                    Text { text:"Сегодня вы дольше сохраняете нейтральную позу"; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily; font.pixelSize:12 }
+                    Text { width: parent.width; wrapMode: Text.WordWrap; text:"Сегодня вы дольше сохраняете нейтральную позу"; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily; font.pixelSize:12 }
                 }
             }
 
@@ -71,7 +70,7 @@ Item {
                         anchors.fill: parent; anchors.margins: 18; spacing: 12
                         Column { width: parent.width-95; spacing:5
                             Text { text:"ХОРОШАЯ ОСАНКА"; color:"#455261"; font.family:Style.Theme.fontFamily; font.pixelSize:10; font.weight:Font.Bold; font.letterSpacing:1 }
-                            Text { text:appState.dashboardSummary.goodTime; color:Style.Theme.textPrimary; font.family:Style.Theme.fontFamily; font.pixelSize:32; font.weight:Font.Bold }
+                            Text { width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; text:appState.dashboardSummary.goodTime; color:Style.Theme.textPrimary; font.family:Style.Theme.fontFamily; font.pixelSize:32; font.weight:Font.Bold }
                             Text { text:appState.dashboardSummary.goodPercent+"% времени мониторинга"; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily; font.pixelSize:12 }
                         }
                         CircularProgress { width:Math.round(74 * root.uiScale);height:Math.round(74 * root.uiScale);value:.76;accent:"#70B623";track:"#DAEABF";strokeWidth:8; anchors.verticalCenter:parent.verticalCenter
@@ -108,7 +107,7 @@ Item {
                     Text { text:"42 мин"; color:"white"; font.family:Style.Theme.fontFamily; font.pixelSize:36; font.weight:Font.Bold }
                     Row { spacing:8; Rectangle{width:11;height:11;radius:6;color:Style.Theme.good;anchors.verticalCenter:parent.verticalCenter} Text{text:"Хорошая осанка";color:"#E6E5EA";font.family:Style.Theme.fontFamily;font.pixelSize:14} }
                     AppButton { width:parent.width;height:42;text:"Открыть  →";baseColor:"white";hoverColor:"#F3F2F4";textColor:Style.Theme.textPrimary;onClicked:appState.navigate("live") }
-                    Text { width:parent.width;text:"Начните или продолжите мониторинг,\nчтобы отслеживать осанку в реальном времени";color:"#B7B6C0";font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.3 }
+                    Text { width:parent.width;wrapMode:Text.WordWrap;text:"Начните или продолжите мониторинг,\nчтобы отслеживать осанку в реальном времени";color:"#B7B6C0";font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.3 }
                 }
             }
         }
@@ -147,14 +146,14 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.round(175 * root.uiScale)
+            Layout.preferredHeight: Math.round(200 * root.uiScale)
             spacing: Math.round(16 * root.uiScale)
             AppCard {
                 Layout.fillWidth:true;Layout.preferredWidth:590;Layout.fillHeight:true
                 Column{anchors.fill:parent;anchors.margins:18;spacing:8
                     Text{text:"Осанка сегодня";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:18;font.weight:Font.Bold}
                     Repeater { model: appState.postureDistribution
-                        delegate: DistributionBar { width:parent.width; height:Math.round(34 * root.uiScale); label:modelData.label; value:modelData.value; accent:Style.Theme.postureColor(modelData.key) }
+                        delegate: DistributionBar { width:parent.width; height:38; label:modelData.label; value:modelData.value; accent:Style.Theme.postureColor(modelData.key) }
                     }
                 }
             }

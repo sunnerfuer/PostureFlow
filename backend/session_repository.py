@@ -158,6 +158,25 @@ def recover_interrupted_sessions() -> None:
             )
 
 
+def delete_session(session_id: str, user_id: str | None = None) -> bool:
+    """Delete only an owned, closed, not-yet-synced local session.
+
+    SQLite removes its pauses through ON DELETE CASCADE. Once cloud sync
+    is introduced, this operation must be replaced with a sync-aware deletion.
+    """
+    owner_clause = "user_id IS NULL" if user_id is None else "user_id = ?"
+    params = (session_id,) if user_id is None else (session_id, user_id)
+    with closing(get_connection()) as connection, connection:
+        result = connection.execute(
+            f"""DELETE FROM monitoring_sessions
+                WHERE id = ? AND {owner_clause}
+                  AND status IN ('completed', 'interrupted')
+                  AND synced_at IS NULL""",
+            params,
+        )
+        return result.rowcount == 1
+
+
 # -------- Read-only queries for the real History pages --------
 
 _RU_MONTHS = (

@@ -7,8 +7,8 @@ ComboBox {
     implicitHeight: 44
     font.family: Style.Theme.fontFamily
     font.pixelSize: 13
-    leftPadding: 14
-    rightPadding: 34
+    leftPadding: 10
+    rightPadding: 26
 
     background: Rectangle {
         radius: Style.Theme.controlRadius
@@ -17,8 +17,6 @@ ComboBox {
         border.width: 1
     }
     contentItem: Text {
-        leftPadding: 14
-        rightPadding: 30
         text: root.displayText
         font: root.font
         color: Style.Theme.textPrimary
@@ -31,7 +29,7 @@ ComboBox {
         font.family: Style.Theme.fontFamily
         font.pixelSize: 18
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
     }
     popup: Popup {

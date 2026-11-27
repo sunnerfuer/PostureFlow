@@ -4,10 +4,10 @@ import QtQuick.Layouts
 import "../theme" as Style
 import "../components"
 
-Item {
+Flickable {
     id: root
     property int periodIndex: 1
-    property real uiScale: Math.min(1.0, height / 900.0)
+    readonly property real uiScale: 1.0
 
     property var chartValues: periodIndex === 0
                               ? [76,81,79,84,82,86]
@@ -22,19 +22,18 @@ Item {
                                  : appState.weeklyLabels)
 
     clip: true
+    contentWidth: width
+    contentHeight: Math.max(height, content.y + content.height + 14)
+    boundsBehavior: Flickable.StopAtBounds
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
     ColumnLayout {
         id: content
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-
-        anchors.leftMargin: Style.Theme.pagePadding
-        anchors.rightMargin: Style.Theme.pagePadding
-        anchors.topMargin: 14
-        anchors.bottomMargin: 14
+        x: Style.Theme.pagePadding
+        y: 14
+        width: Math.max(0, root.width - 2 * Style.Theme.pagePadding)
+        height: implicitHeight
 
         spacing: Math.round(16 * root.uiScale)
 
@@ -64,8 +63,8 @@ Item {
                 Row{anchors.fill:parent;anchors.margins:20;spacing:12
                     Column{width:parent.width-112;spacing:5
                         Text{text:"ХОРОШАЯ ОСАНКА";color:"#455261";font.family:Style.Theme.fontFamily;font.pixelSize:11;font.weight:Font.Bold;font.letterSpacing:1}
-                        Text{text:appState.statisticsSummary.goodTime;color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:38;font.weight:Font.Bold}
-                        Text{text:appState.statisticsSummary.goodPercent+"% времени мониторинга";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:14;font.weight:Font.DemiBold}
+                        Text{width:parent.width;fontSizeMode:Text.HorizontalFit;minimumPixelSize:20;text:appState.statisticsSummary.goodTime;color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:38;font.weight:Font.Bold}
+                        Text{width:parent.width;wrapMode:Text.WordWrap;text:appState.statisticsSummary.goodPercent+"% времени мониторинга";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:14;font.weight:Font.DemiBold}
                     }
                     CircularProgress{width:90;height:90;value:.76;accent:"#70B623";track:"#DCECC2";strokeWidth:10;anchors.verticalCenter:parent.verticalCenter;Text{anchors.centerIn:parent;text:"76%";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:18;font.weight:Font.Bold}}
                 }
@@ -94,20 +93,20 @@ Item {
                     Text{text:"Распределение поз";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:19;font.weight:Font.Bold}
                     Text{text:"Среднее распределение поз за неделю";color:"#667092";font.family:Style.Theme.fontFamily;font.pixelSize:12}
                     Item{height:3;width:1}
-                    Repeater{model:appState.postureDistribution;delegate:DistributionBar{width:parent.width;height:62;label:modelData.label;value:modelData.value;accent:Style.Theme.postureColor(modelData.key)}}
+                    Repeater{model:appState.postureDistribution;delegate:DistributionBar{width:parent.width;height:52;label:modelData.label;value:modelData.value;accent:Style.Theme.postureColor(modelData.key)}}
                 }
             }
         }
 
         RowLayout {
-            Layout.fillWidth:true;Layout.preferredHeight:Math.round(205 * root.uiScale);spacing:Math.round(16 * root.uiScale)
+            Layout.fillWidth:true;Layout.preferredHeight:Math.round(220 * root.uiScale);spacing:Math.round(16 * root.uiScale)
             AppCard {
                 Layout.fillWidth:true;Layout.preferredWidth:310;Layout.fillHeight:true;cardColor:Style.Theme.forwardSoft;strokeColor:"#F2CDBE"
                 Column{anchors.fill:parent;anchors.margins:20;spacing:8
                     Text{text:"Самая частая проблема";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.Bold}
                     Text{text:appState.statisticsSummary.commonIssue;color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:27;font.weight:Font.Bold}
-                    Text{text:appState.statisticsSummary.commonIssueTime+" на этой неделе";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
-                    Text{text:"↓  18% по сравнению с прошлой неделей";color:"#449E27";font.family:Style.Theme.fontFamily;font.pixelSize:12;font.weight:Font.DemiBold}
+                    Text{width:parent.width;wrapMode:Text.WordWrap;text:appState.statisticsSummary.commonIssueTime+" на этой неделе";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
+                    Text{width:parent.width;wrapMode:Text.WordWrap;text:"↓  18% по сравнению с прошлой неделей";color:"#449E27";font.family:Style.Theme.fontFamily;font.pixelSize:12;font.weight:Font.DemiBold}
                 }
             }
             AppCard {

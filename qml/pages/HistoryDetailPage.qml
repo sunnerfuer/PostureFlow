@@ -7,12 +7,97 @@ import "../components"
 Flickable {
     id: root
     clip: true
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
     contentWidth: width
     contentHeight: Math.max(height, content.implicitHeight + Style.Theme.pagePadding * 2)
     boundsBehavior: Flickable.StopAtBounds
 
     readonly property var session: appState.selectedSession
     readonly property var pauseList: session.pauses || []
+
+    Popup {
+        id: deleteConfirmation
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(440, parent ? parent.width - 32 : 440)
+        height: confirmationContent.implicitHeight + 48
+        padding: 24
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+
+        property string sessionId: ""
+        property string errorText: ""
+
+        background: Rectangle {
+            color: Style.Theme.surface
+            radius: Style.Theme.cardRadius
+            border.color: Style.Theme.border
+        }
+
+        contentItem: Column {
+            id: confirmationContent
+            spacing: 16
+
+            Text {
+                width: parent.width
+                text: "Удалить сеанс?"
+                color: Style.Theme.textPrimary
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: 20
+                font.weight: Font.Bold
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                text: "Сеанс и все связанные с ним паузы будут удалены. Отменить это действие невозможно"
+                color: Style.Theme.textSecondary
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: 14
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                visible: deleteConfirmation.errorText !== ""
+                text: deleteConfirmation.errorText
+                color: "#A84444"
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+            Row {
+                width: parent.width
+                height: 46
+                spacing: 12
+
+                AppButton {
+                    width: (parent.width - parent.spacing) / 2
+                    height: parent.height
+                    text: "Отмена"
+                    baseColor: Style.Theme.surfaceSubtle
+                    hoverColor: "#E9E5E0"
+                    textColor: Style.Theme.textPrimary
+                    onClicked: deleteConfirmation.close()
+                }
+                AppButton {
+                    width: (parent.width - parent.spacing) / 2
+                    height: parent.height
+                    text: "Удалить"
+                    baseColor: "#A84444"
+                    hoverColor: "#963838"
+                    onClicked: {
+                        var error = appState.deleteSession(deleteConfirmation.sessionId)
+                        if (error !== "") {
+                            deleteConfirmation.errorText = error
+                            return
+                        }
+                        deleteConfirmation.close()
+                        appState.backToHistory()
+                    }
+                }
+            }
+        }
+    }
 
     ColumnLayout {
         id: content
@@ -60,6 +145,22 @@ Flickable {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 spacing: 16
+                AppButton {
+                    width: 148
+                    height: 38
+                    text: "Удалить сеанс"
+                    visible: root.session.status === "completed"
+                             || root.session.status === "interrupted"
+                    baseColor: Style.Theme.surface
+                    hoverColor: "#FBE7E7"
+                    textColor: "#A84444"
+                    borderColor: "#DDB6B6"
+                    onClicked: {
+                        deleteConfirmation.sessionId = root.session.id || ""
+                        deleteConfirmation.errorText = ""
+                        deleteConfirmation.open()
+                    }
+                }
                 Rectangle {
                     width: 38
                     height: 38

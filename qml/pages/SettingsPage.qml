@@ -8,7 +8,9 @@ import "../components"
 Flickable {
     id: root
     clip: true
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
+    boundsBehavior: Flickable.StopAtBounds
     contentWidth: width
     contentHeight: Math.max(
         height,
@@ -33,7 +35,7 @@ Flickable {
             id: panels
 
             Layout.fillWidth: true
-            Layout.preferredHeight: root.height - 112
+            Layout.preferredHeight: Math.max(700, root.height - 112)
 
             ColumnLayout {
                 id: leftSettings
