@@ -30,6 +30,8 @@ class AppState(QObject):
     recentEventsChanged = Signal()
     selectedSessionChanged = Signal()
     historySessionsChanged = Signal()
+    sessionFinalized = Signal()
+    sessionDeleted = Signal()
     historyErrorChanged = Signal()
     settingsCategoryChanged = Signal()
     calibrationChanged = Signal()
@@ -329,6 +331,7 @@ class AppState(QObject):
         self.monitoringChanged.emit()
         self.sessionChanged.emit()
         self.refreshHistory()
+        self.sessionFinalized.emit()
 
     @Slot()
     def endMonitoring(self):
@@ -461,10 +464,11 @@ class AppState(QObject):
             self._report_storage_error(exc)
             return "Не удалось удалить сеанс. Попробуйте ещё раз"
         if not deleted:
-            return "Сеанс недоступен для локального удаления"
+            return "Сеанс недоступен для удаления"
         self._selected_session = {}
         self.selectedSessionChanged.emit()
         self.refreshHistory()
+        self.sessionDeleted.emit()
         return ""
 
     @Slot()

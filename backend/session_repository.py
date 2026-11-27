@@ -159,22 +159,36 @@ def recover_interrupted_sessions() -> None:
 
 
 def delete_session(session_id: str, user_id: str | None = None) -> bool:
-    """Delete only an owned, closed, not-yet-synced local session.
-
-    SQLite removes its pauses through ON DELETE CASCADE. Once cloud sync
-    is introduced, this operation must be replaced with a sync-aware deletion.
-    """
+    """Atomically remove a finalized owned session and queue cloud deletion if needed."""
     owner_clause = "user_id IS NULL" if user_id is None else "user_id = ?"
     params = (session_id,) if user_id is None else (session_id, user_id)
     with closing(get_connection()) as connection, connection:
-        result = connection.execute(
-            f"""DELETE FROM monitoring_sessions
+        # Serialize with claim_upload: either no upload can start, or the
+        # marker has been written and a cloud deletion must be queued.
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            f"""SELECT id, user_id, synced_at, sync_started_at
+                FROM monitoring_sessions
                 WHERE id = ? AND {owner_clause}
-                  AND status IN ('completed', 'interrupted')
-                  AND synced_at IS NULL""",
+                  AND status IN ('completed', 'interrupted')""", params
+        ).fetchone()
+        if row is None:
+            return False
+        if row["user_id"] is not None and (
+            row["synced_at"] is not None or row["sync_started_at"] is not None
+        ):
+            connection.execute(
+                """INSERT INTO pending_session_deletions
+                   (session_id, user_id, requested_at) VALUES (?, ?, ?)""",
+                (row["id"], row["user_id"], utc_now()),
+            )
+        result = connection.execute(
+            f"DELETE FROM monitoring_sessions WHERE id = ? AND {owner_clause}",
             params,
         )
-        return result.rowcount == 1
+        if result.rowcount != 1:
+            raise RuntimeError("Local session changed during deletion")
+        return True
 
 
 # -------- Read-only queries for the real History pages --------

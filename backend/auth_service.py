@@ -5,8 +5,12 @@ from pathlib import Path
 
 import keyring
 from dotenv import load_dotenv
-from PySide6.QtCore import QObject, Property, QThread, Signal, Slot
+from PySide6.QtCore import QObject, Property, QThread, QTimer, Signal, Slot
 from supabase import create_client
+from supabase.client import ClientOptions
+
+from .cloud_sync import upload_pending
+from .sync_repository import has_pending
 
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -74,6 +78,10 @@ class AuthWorker(QThread):
 
     def run(self):
         try:
+            if self.action == "sync":
+                self._sync_sessions()
+                return
+
             if self.action == "restore":
                 self._restore()
                 return
@@ -157,6 +165,43 @@ class AuthWorker(QThread):
 
         finally:
             self.password = ""
+
+    def _sync_sessions(self):
+        # This action runs in the same serialized worker slot as all auth
+        # actions. Never refresh a token independently in another thread.
+        expected_user = self.name
+        try:
+            if not has_pending(expected_user):
+                return
+            if self.key.startswith("sb_secret_"):
+                raise ValueError("Publishable key required")
+            stored = keyring.get_password(SERVICE_NAME, CREDENTIAL_NAME)
+            if not stored:
+                return
+            tokens = json.loads(stored)
+            client = create_client(self.url, self.key, options=ClientOptions(
+                auto_refresh_token=False,
+                persist_session=False,
+                postgrest_client_timeout=10,
+            ))
+            response = client.auth.set_session(
+                tokens["access_token"], tokens["refresh_token"]
+            )
+            if response.session is None:
+                raise RuntimeError("Session unavailable")
+            if str(response.session.user.id) != expected_user:
+                raise RuntimeError("Account mismatch")
+            save_session(response.session)
+            user = client.auth.get_user(response.session.access_token).user
+            if user is None or str(user.id) != expected_user:
+                raise RuntimeError("Account mismatch")
+            client.postgrest.auth(response.session.access_token)
+            sent, failed = upload_pending(client, expected_user,
+                                          report=lambda text: print("[Sync]", text),
+                                          limit=1)
+            print(f"[Sync] Синхронизировано: {sent}, ошибок: {failed}")
+        except Exception as exc:
+            print("[Sync] Повтор позже:", type(exc).__name__)
 
     def _emit_profile(self, user):
         if user is None:
@@ -471,6 +516,12 @@ class AuthService(QObject):
         self._user_name = ""
         self._user_email = ""
         self._user_id = ""
+        self._closing = False
+        self._sync_requested = False
+        self._sync_timer = QTimer(self)
+        self._sync_timer.setInterval(30_000)
+        self._sync_timer.timeout.connect(self.requestSync)
+        self._sync_timer.start()
 
         self._url = os.getenv(
             "SUPABASE_URL",
@@ -514,6 +565,16 @@ class AuthService(QObject):
             self._user_id = ""
             self.userIdChanged.emit()
         self.profileChanged.emit()
+
+    @Slot()
+    def requestSync(self):
+        if self._closing or not self._user_id:
+            return
+        if self._busy:
+            self._sync_requested = True
+            return
+        self._sync_requested = False
+        self._start("sync", self._user_id, "", "")
 
     @Slot()
     def restoreSession(self):
@@ -568,7 +629,7 @@ class AuthService(QObject):
         email,
         password
     ):
-        if self._busy:
+        if self._busy or self._closing:
             return
 
         if (
@@ -620,9 +681,11 @@ class AuthService(QObject):
     @Slot(str, str)
     def _handle_result(self, status, message):
         if status == "signed_in":
+            self._sync_requested = True
             self.signedIn.emit()
 
         elif status == "signed_out":
+            self._sync_requested = False
             self._clear_profile()
             self.signedOut.emit(message)
 
@@ -630,6 +693,7 @@ class AuthService(QObject):
             self.confirmationRequired.emit()
 
         elif status == "restore_ok":
+            self._sync_requested = True
             self.restoreFinished.emit(True)
 
         elif status == "restore_missing":
@@ -651,15 +715,20 @@ class AuthService(QObject):
 
     @Slot()
     def _finish_request(self):
-        self._busy = False
-        self.busyChanged.emit()
-
         if self._worker is not None:
             self._worker.deleteLater()
             self._worker = None
+        self._busy = False
+        self.busyChanged.emit()
+        if self._sync_requested and not self._closing:
+            self._sync_requested = False
+            QTimer.singleShot(0, self.requestSync)
 
     @Slot()
     def shutdown(self):
+        self._closing = True
+        self._sync_timer.stop()
+        self._sync_requested = False
         if (
             self._worker is not None
             and self._worker.isRunning()

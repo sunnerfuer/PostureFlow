@@ -21,13 +21,15 @@ def main() -> int:
     qml_file = root / "qml" / "main.qml"
 
     state = AppState()
-    app.aboutToQuit.connect(state.shutdown)
     bridge = BackendBridge(state)
     auth_service = AuthService()
     auth_service.userIdChanged.connect(lambda: state.setCurrentUserId(auth_service.userId))
     recovery_service = RecoveryService()
     app.aboutToQuit.connect(recovery_service.shutdown)
     app.aboutToQuit.connect(auth_service.shutdown)
+    app.aboutToQuit.connect(state.shutdown)
+    state.sessionFinalized.connect(auth_service.requestSync)
+    state.sessionDeleted.connect(auth_service.requestSync)
     app._postureflow_bridge = bridge  # keep the future backend adapter alive
     QQuickStyle.setStyle("Basic")
     engine = QQmlApplicationEngine()

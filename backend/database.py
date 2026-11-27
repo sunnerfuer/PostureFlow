@@ -63,7 +63,8 @@ def init_database():
                         )
                     ),
 
-                synced_at TEXT
+                synced_at TEXT,
+                sync_started_at TEXT
             );
 
             CREATE INDEX IF NOT EXISTS
@@ -84,8 +85,25 @@ def init_database():
             CREATE INDEX IF NOT EXISTS
                 idx_session_pauses_session
             ON session_pauses(session_id);
+
+            CREATE TABLE IF NOT EXISTS pending_session_deletions (
+                session_id TEXT NOT NULL PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                requested_at TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_pending_deletions_user
+            ON pending_session_deletions(user_id, requested_at);
         """)
 
+        # Additive migration for databases created before automatic sync.
+        columns = {row["name"] for row in connection.execute(
+            "PRAGMA table_info(monitoring_sessions)"
+        )}
+        if "sync_started_at" not in columns:
+            connection.execute(
+                "ALTER TABLE monitoring_sessions ADD COLUMN sync_started_at TEXT"
+            )
         connection.commit()
 
     finally:
