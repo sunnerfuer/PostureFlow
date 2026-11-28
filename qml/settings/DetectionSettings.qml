@@ -9,7 +9,7 @@ Item {
     property bool stable: true
     property bool advancedOpen: false
     ColumnLayout {
-        anchors.fill:parent;anchors.margins:28;spacing:12
+        anchors.fill:parent;anchors.margins:Style.Theme.pagePadding;spacing:12
         Column{spacing:4;Text{text:"Распознавание";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте параметры распознавания позы во время мониторинга";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
         AppCard {
             Layout.fillWidth:true;Layout.preferredHeight:98

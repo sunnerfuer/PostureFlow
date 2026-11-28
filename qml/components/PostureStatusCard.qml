@@ -37,7 +37,7 @@ AppCard {
             wrapMode: Text.WordWrap
         }
         Rectangle {
-            width: parent.width; height: 7; radius: 4; color: "#FFFFFF66"
+            width: parent.width; height: 7; radius: 4; color: "#66FFFFFF"
             Rectangle { height: parent.height; radius: parent.radius; width: parent.width * root.confidence / 100; color: root.accent }
         }
         Row {

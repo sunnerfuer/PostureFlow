@@ -9,7 +9,7 @@ Item {
     anchors.fill: parent
     property bool mirrorCamera: true
     ColumnLayout {
-        anchors.fill:parent;anchors.margins:28;spacing:18
+        anchors.fill:parent;anchors.margins:Style.Theme.pagePadding;spacing:18
         RowLayout {
             Layout.fillWidth:true;Layout.preferredHeight:62
             Column{Layout.fillWidth:true;spacing:4

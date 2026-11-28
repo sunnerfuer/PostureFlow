@@ -19,7 +19,7 @@ Item {
         y: 3
         x: root.checked ? root.width - width - 3 : 3
         color: "white"
-        border.color: "#00000010"
+        border.color: "#10000000"
         Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
     }
     MouseArea {

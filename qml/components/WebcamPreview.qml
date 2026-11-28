@@ -188,6 +188,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         color: "#1C1C26"
+        radius: root.radius
         visible: !webcamCamera.active || root.cameraError !== ""
 
         Column {
@@ -261,7 +262,7 @@ Rectangle {
         width: 68
         height: 32
         radius: 10
-        color: "#292825DD"
+        color: "#DD292825"
 
         Row {
             anchors.centerIn: parent
@@ -291,7 +292,7 @@ Rectangle {
         width: 165
         height: 32
         radius: 10
-        color: "#292825DD"
+        color: "#DD292825"
 
         Text {
             anchors.centerIn: parent
@@ -308,7 +309,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 34
-        color: "#25231F99"
+        color: "#9925231F"
 
         Row {
             anchors.fill: parent

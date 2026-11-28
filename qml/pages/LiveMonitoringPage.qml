@@ -112,13 +112,13 @@ Flickable {
                         Text{text:"СЕАНС";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10;font.weight:Font.Bold;font.letterSpacing:1.2}
                         Text{text:appState.elapsedText;color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:35;font.weight:Font.Bold}
                         Text{text:appState.sessionStartedAtText;color:"#B9B8C2";font.family:Style.Theme.fontFamily;font.pixelSize:12}
-                        Rectangle{width:parent.width;height:1;color:"#FFFFFF20"}
+                        Rectangle{width:parent.width;height:1;color:"#20FFFFFF"}
                         Row{width:parent.width;height:48;spacing:12
                             Column{width:Math.max(0, (parent.width - 2 * parent.spacing - 1) / 2);spacing:4
                                 Row{spacing:7;Rectangle{width:9;height:9;radius:5;color:Style.Theme.good;anchors.verticalCenter:parent.verticalCenter}Text{text:"Хорошая осанка";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
                                 Text{text:appState.goodMinutes+" мин";color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
                             }
-                            Rectangle{width:1;height:40;color:"#FFFFFF20"}
+                            Rectangle{width:1;height:40;color:"#20FFFFFF"}
                             Column{width:Math.max(0, (parent.width - 2 * parent.spacing - 1) / 2);spacing:4
                                 Row{spacing:7;Rectangle{width:9;height:9;radius:5;color:Style.Theme.peach;anchors.verticalCenter:parent.verticalCenter}Text{text:"Корректировки";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
                                 Text{text:appState.correctionCount;color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}

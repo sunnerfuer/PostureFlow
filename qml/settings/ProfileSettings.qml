@@ -42,7 +42,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 30
+        anchors.margins: Style.Theme.pagePadding
         spacing: 18
 
         Column {
@@ -80,6 +80,7 @@ Item {
 
                     AccountAvatar {
                         id: profileAvatar
+                        anchors.verticalCenter: parent.verticalCenter
                         width: 64
                         height: 64
                     }

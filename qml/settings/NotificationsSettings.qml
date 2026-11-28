@@ -10,7 +10,7 @@ Item {
     property bool sound: true
     property bool desktop: true
     ColumnLayout {
-        anchors.fill:parent;anchors.margins:30;spacing:18
+        anchors.fill:parent;anchors.margins:Style.Theme.pagePadding;spacing:18
         Column{spacing:4;Text{text:"Уведомления";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте, как PostureFlow будет напоминать о необходимости скорректировать позу";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
         AppCard {
             Layout.fillWidth:true;Layout.preferredHeight:305

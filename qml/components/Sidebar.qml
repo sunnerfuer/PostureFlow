@@ -60,19 +60,25 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     spacing: 14
-                    Image {
-                        width: modelData.icon === "history" ? 32 : 36
-                        height: modelData.icon === "history" ? 32 : 36
-
+                    Item {
+                        width: 36
+                        height: 36
                         anchors.verticalCenter: parent.verticalCenter
 
-                        source: root.pageActive(modelData.key)
-                                ? "../../assets/icons/" + modelData.icon + "_dark.png"
-                                : "../../assets/icons/" + modelData.icon + "_white.png"
+                        Image {
+                            width: modelData.icon === "history" ? 32 : 36
+                            height: modelData.icon === "history" ? 32 : 36
 
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
+                            anchors.centerIn: parent
+
+                            source: root.pageActive(modelData.key)
+                                    ? "../../assets/icons/" + modelData.icon + "_dark.png"
+                                    : "../../assets/icons/" + modelData.icon + "_white.png"
+
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                        }
                     }
                     Text {
                         text: modelData.label

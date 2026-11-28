@@ -10,7 +10,7 @@ Item {
     readonly property int step: appState.calibrationStep
 
     ColumnLayout {
-        anchors.fill:parent;anchors.margins:28;spacing:14
+        anchors.fill:parent;anchors.margins:Style.Theme.pagePadding;spacing:14
 
         Column{spacing:4
             Text{text:"Персональная калибровка";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}

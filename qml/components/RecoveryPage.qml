@@ -54,6 +54,7 @@ Item {
         anchors.fill: parent
         clip: true
         contentWidth: width
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
         contentHeight: Math.max(
             height,
             content.y + content.height + 32
