@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import "../theme" as Style
 
 Rectangle {
@@ -92,43 +93,124 @@ Rectangle {
             }
         }
 
-        Item { width: 1; height: Math.max(0, root.height - 36 - 62 - 5*48 - 82 - 1 - 54 - 8*10) }
+        Item { width: 1; height: Math.max(0, root.height - 36 - 62 - 5*48 - 82 - 1 - 54 - 9*10) }
 
-        Rectangle {
+        Button {
+            id: cameraStatus
             width: parent.width
             height: 82
-            radius: 16
-            color: Style.Theme.sidebarSoft
-            border.color: "#FFFFFF0C"
-            Row {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
-                Rectangle {
-                    width: 10; height: 10; radius: 5
-                    color: Style.Theme.lime
-                    anchors.top: parent.top; anchors.topMargin: 4
-                }
-                Column {
-                    width: parent.width - 48
-                    spacing: 4
-                    Text { text: appState.monitoringActive ? "Мониторинг активен" : "Камера готова"; color:"white"; font.family:Style.Theme.fontFamily; font.pixelSize:11; font.weight:Font.DemiBold }
-                    Text { text: appState.monitoringActive ? "Веб-камера\nподключена" : "Готово к мониторингу"; color:"#B9B8C1"; font.family:Style.Theme.fontFamily; font.pixelSize:10; lineHeight:1.25 }
-                }
-                Text { text:"▣"; color:"white"; font.pixelSize:16; anchors.verticalCenter: parent.verticalCenter }
+            padding: 12
+            readonly property string stateKey: appState.monitoringState
+            readonly property color statusColor: stateKey === "active" ? Style.Theme.lime
+                : stateKey === "paused" ? Style.Theme.peach : Style.Theme.lilac
+            Accessible.name: "Открыть мониторинг"
+            background: Rectangle {
+                radius: 16
+                color: cameraStatus.hovered ? "#32323E" : Style.Theme.sidebarSoft
+                border.color: cameraStatus.activeFocus ? Style.Theme.lilac : "#18FFFFFF"
             }
+            contentItem: RowLayout {
+                spacing: 9
+                Rectangle {
+                    Layout.preferredWidth: 40
+                    Layout.preferredHeight: 40
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 12
+                    color: "#393945"
+                    Image {
+                        anchors.centerIn: parent
+                        width: 36; height: 36
+                        source: "../../assets/icons/camera_white.png"
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 5
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Мониторинг"
+                        color: "white"
+                        font.family: Style.Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 5
+                        Rectangle {
+                            Layout.preferredWidth: 7
+                            Layout.preferredHeight: 7
+                            radius: 4
+                            color: cameraStatus.statusColor
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: cameraStatus.stateKey === "active" ? "Сеанс активен"
+                                : cameraStatus.stateKey === "paused" ? "На паузе" : "Сеанс не начат"
+                            color: "#C5C4CD"
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+                Text {
+                    text: "›"
+                    color: "#B9B8C1"
+                    font.pixelSize: 20
+                    Layout.alignment: Qt.AlignVCenter
+                }
+            }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            onClicked: root.navigate("live")
         }
 
-        Rectangle { width: parent.width; height: 1; color: "#FFFFFF0E" }
+        Rectangle { width: parent.width; height: 1; color: "#18FFFFFF" }
 
-        Row {
-            width: parent.width; height: 54; spacing: 10
-            Rectangle {
-                width: 38; height: 38; radius: 19; clip: true; color: "#30303A"; anchors.verticalCenter: parent.verticalCenter
-                Image { anchors.fill: parent; source:"../../assets/avatar.png"; fillMode: Image.PreserveAspectCrop }
+        Button {
+            id: profileButton
+            width: parent.width
+            height: 54
+            padding: 5
+            Accessible.name: "Открыть профиль"
+            background: Rectangle {
+                radius: 12
+                color: profileButton.hovered || (appState.currentPage === "settings" && appState.settingsCategory === "profile")
+                    ? Style.Theme.sidebarSoft : "transparent"
+                border.color: profileButton.activeFocus ? Style.Theme.lilac : "transparent"
             }
-            Text { text:"Мария"; color:"white"; font.family:Style.Theme.fontFamily; font.pixelSize:14; anchors.verticalCenter: parent.verticalCenter; width: parent.width-68 }
-            Text { text:"›"; color:"#DDDBE4"; font.pixelSize:24; anchors.verticalCenter: parent.verticalCenter }
+            contentItem: RowLayout {
+                spacing: 10
+                AccountAvatar {
+                    id: sidebarAvatar
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: sidebarAvatar.displayName
+                    elide: Text.ElideRight
+                    color: "white"
+                    font.family: Style.Theme.fontFamily
+                    font.pixelSize: 14
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                Text {
+                    text: "›"
+                    color: "#DDDBE4"
+                    font.pixelSize: 22
+                    Layout.alignment: Qt.AlignVCenter
+                }
+            }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            onClicked: {
+                appState.setSettingsCategory("profile")
+                root.navigate("settings")
+            }
         }
     }
 }

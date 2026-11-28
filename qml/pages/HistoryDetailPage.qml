@@ -161,25 +161,7 @@ Flickable {
                         deleteConfirmation.open()
                     }
                 }
-                Rectangle {
-                    width: 38
-                    height: 38
-                    radius: 19
-                    color: "white"
-                    border.color: Style.Theme.border
-                    Text { anchors.centerIn: parent; text: "♧"; font.pixelSize: 20 }
-                }
-                Rectangle {
-                    width: 42
-                    height: 42
-                    radius: 21
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: "../../assets/avatar.png"
-                        fillMode: Image.PreserveAspectCrop
-                    }
-                }
+                HeaderActions { }
             }
         }
 

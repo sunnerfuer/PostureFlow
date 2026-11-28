@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../theme" as Style
@@ -6,21 +7,38 @@ import "../components"
 
 Flickable {
     id: root
+    // Fit the available height by adjusting layout geometry, not by scaling
+    // the rendered page (which can blur text inside layered cards).
+    readonly property real designContentHeight: 772
+    readonly property real verticalInset: 14
+    readonly property bool largeViewport: root.Window.window !== null
+                                          && root.Window.window.width >= 1366
+                                          && root.Window.window.height >= 720
+    readonly property real compactness: largeViewport
+        ? Math.max(0.0, Math.min(1.0, (designContentHeight + 2 * verticalInset + 5 - height) / 31.0))
+        : 0.0
+
+    function compactSize(normalSize, reduction) {
+        return Math.round(normalSize - reduction * compactness)
+    }
     clip: true
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
     boundsBehavior: Flickable.StopAtBounds
     contentWidth: width
-    contentHeight: Math.max(height, content.implicitHeight + Style.Theme.pagePadding * 2)
+    contentHeight: Math.max(height, content.y + content.height + verticalInset)
+    interactive: contentHeight > height
 
     ColumnLayout {
         id: content
         x: Style.Theme.pagePadding
-        y: 14
-        width: root.width - Style.Theme.pagePadding * 2
-        spacing: 16
+        y: root.verticalInset
+        width: Math.max(0, root.width - 2 * Style.Theme.pagePadding)
+        height: implicitHeight
+        spacing: root.compactSize(16, 4)
 
         PageHeader {
             Layout.fillWidth: true
+            Layout.preferredHeight: root.compactSize(70, 8)
             title: "Мониторинг"
             subtitle: "Во время сеанса осанка анализируется локально"
         }
@@ -95,13 +113,13 @@ Flickable {
                         Text{text:appState.elapsedText;color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:35;font.weight:Font.Bold}
                         Text{text:appState.sessionStartedAtText;color:"#B9B8C2";font.family:Style.Theme.fontFamily;font.pixelSize:12}
                         Rectangle{width:parent.width;height:1;color:"#FFFFFF20"}
-                        Row{width:parent.width;height:48
-                            Column{width:parent.width/2;spacing:4
+                        Row{width:parent.width;height:48;spacing:12
+                            Column{width:Math.max(0, (parent.width - 2 * parent.spacing - 1) / 2);spacing:4
                                 Row{spacing:7;Rectangle{width:9;height:9;radius:5;color:Style.Theme.good;anchors.verticalCenter:parent.verticalCenter}Text{text:"Хорошая осанка";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
                                 Text{text:appState.goodMinutes+" мин";color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
                             }
                             Rectangle{width:1;height:40;color:"#FFFFFF20"}
-                            Column{width:parent.width/2-1;spacing:4
+                            Column{width:Math.max(0, (parent.width - 2 * parent.spacing - 1) / 2);spacing:4
                                 Row{spacing:7;Rectangle{width:9;height:9;radius:5;color:Style.Theme.peach;anchors.verticalCenter:parent.verticalCenter}Text{text:"Корректировки";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
                                 Text{text:appState.correctionCount;color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
                             }
@@ -126,7 +144,7 @@ Flickable {
 
         AppCard {
             Layout.fillWidth: true
-            Layout.preferredHeight: 185
+            Layout.preferredHeight: root.compactSize(185, 15)
             RowLayout {
                 anchors.fill:parent;anchors.margins:16;spacing:18
                 ColumnLayout {

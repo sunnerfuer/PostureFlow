@@ -78,17 +78,10 @@ Item {
                     height: 72
                     spacing: 14
 
-                    Rectangle {
+                    AccountAvatar {
+                        id: profileAvatar
                         width: 64
                         height: 64
-                        radius: 32
-                        clip: true
-
-                        Image {
-                            anchors.fill: parent
-                            source: "../../assets/avatar.png"
-                            fillMode: Image.PreserveAspectCrop
-                        }
                     }
 
                     Column {
@@ -98,9 +91,7 @@ Item {
 
                         Text {
                             width: parent.width
-                            text: authService !== null && authService !== undefined
-                                  && authService.userName.length > 0
-                                  ? authService.userName : "Пользователь"
+                            text: profileAvatar.displayName
                             elide: Text.ElideRight
                             color: Style.Theme.textPrimary
                             font.family: Style.Theme.fontFamily

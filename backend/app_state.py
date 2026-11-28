@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import time
 
 from . import session_repository as sessions
+from . import analytics_repository as analytics
 from PySide6.QtCore import QObject, Property, Signal, Slot, QTimer
 
 from .mock_data import (
-    DASHBOARD_SUMMARY, STATISTICS_SUMMARY, WEEKLY_QUALITY, WEEKLY_LABELS, CORRECTIONS_BY_DAY,
-    POSTURE_DISTRIBUTION, RECENT_EVENTS_BY_STATE,
+    RECENT_EVENTS_BY_STATE,
 )
 
 
@@ -30,6 +30,7 @@ class AppState(QObject):
     recentEventsChanged = Signal()
     selectedSessionChanged = Signal()
     historySessionsChanged = Signal()
+    dashboardChanged = Signal()
     sessionFinalized = Signal()
     sessionDeleted = Signal()
     historyErrorChanged = Signal()
@@ -61,7 +62,14 @@ class AppState(QObject):
         self._selected_session = {}
         self._history_sessions = []
         self._history_error = ""
+        self._dashboard_date = date.today()
+        self._dashboard_summary = analytics.empty_dashboard(self._dashboard_date)
         self.refreshHistory()
+
+        self._dashboard_timer = QTimer(self)
+        self._dashboard_timer.setInterval(60000)
+        self._dashboard_timer.timeout.connect(self._check_dashboard_date)
+        self._dashboard_timer.start()
         self._calibration_active = False
         self._calibration_step = 1
         self._calibration_countdown = 3
@@ -123,6 +131,8 @@ class AppState(QObject):
         self._current_page = page
         if page == "history":
             self.refreshHistory()
+        elif page in ("dashboard", "statistics"):
+            self.refreshDashboard()
         self.currentPageChanged.emit()
 
     # ---------- posture / monitoring ----------
@@ -381,30 +391,31 @@ class AppState(QObject):
             self._skeleton_visible = value
             self.skeletonChanged.emit()
 
-    # ---------- mock analytics ----------
-    @Property("QVariantMap", constant=True)
+    # ---------- real dashboard analytics ----------
+    @Property("QVariantMap", notify=dashboardChanged)
     def dashboardSummary(self):
-        return DASHBOARD_SUMMARY
+        return self._dashboard_summary
 
-    @Property("QVariantMap", constant=True)
+    @Slot()
+    def refreshDashboard(self):
+        self._dashboard_date = date.today()
+        try:
+            self._dashboard_summary = analytics.dashboard_summary(
+                self._current_user_id, self._dashboard_date
+            )
+        except Exception as exc:
+            print("[SQLite] Не удалось загрузить главную:", type(exc).__name__, str(exc))
+            self._dashboard_summary = analytics.empty_dashboard(self._dashboard_date)
+        self.dashboardChanged.emit()
+
+    def _check_dashboard_date(self):
+        if self._dashboard_date != date.today():
+            self.refreshDashboard()
+
+    # ---------- real statistics (same SQLite snapshot as dashboard) ----------
+    @Property("QVariantMap", notify=dashboardChanged)
     def statisticsSummary(self):
-        return STATISTICS_SUMMARY
-
-    @Property("QVariantList", constant=True)
-    def weeklyQuality(self):
-        return WEEKLY_QUALITY
-
-    @Property("QVariantList", constant=True)
-    def weeklyLabels(self):
-        return WEEKLY_LABELS
-
-    @Property("QVariantList", constant=True)
-    def correctionsByDay(self):
-        return CORRECTIONS_BY_DAY
-
-    @Property("QVariantList", constant=True)
-    def postureDistribution(self):
-        return POSTURE_DISTRIBUTION
+        return self._dashboard_summary["statistics"]
 
     @Property("QVariantList", notify=recentEventsChanged)
     def recentEvents(self):
@@ -432,6 +443,7 @@ class AppState(QObject):
         self._history_error = error
         self.historySessionsChanged.emit()
         self.historyErrorChanged.emit()
+        self.refreshDashboard()
 
     @Property("QVariantMap", notify=selectedSessionChanged)
     def selectedSession(self):

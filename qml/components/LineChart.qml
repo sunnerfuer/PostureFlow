@@ -7,6 +7,10 @@ Item {
     property var labels: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
     property color lineColor: "#78B82A"
     property bool showValueBubble: true
+    // Defaults preserve the existing percentage chart on the Statistics page.
+    property real axisMaximum: 100
+    property var axisTickLabels: []
+    property int labelStride: 1
 
     Canvas {
         id: canvas
@@ -15,9 +19,11 @@ Item {
         onPaint: {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
-            var left = 44, right = 18, top = 18, bottom = 30
+            var left = root.axisTickLabels.length ? 65 : 44, right = root.axisTickLabels.length ? 26 : 18, top = 18, bottom = 30
             var w = width - left - right
             var h = height - top - bottom
+            if (w <= 0 || h <= 0) return
+            var maximum = Math.max(1, root.axisMaximum)
             ctx.font = "11px '" + Style.Theme.fontFamily + "'"
             ctx.textAlign = "right"
             ctx.textBaseline = "middle"
@@ -28,17 +34,18 @@ Item {
             for (var i=0;i<ticks.length;i++) {
                 var y = top + h - h * ticks[i] / 100
                 ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left+w, y); ctx.stroke()
-                ctx.fillText(ticks[i] + "%", left-8, y)
+                ctx.fillText(root.axisTickLabels.length === 5 ? root.axisTickLabels[i] : ticks[i] + "%", left-8, y)
             }
             if (!root.values || root.values.length < 2) return
             var pts = []
             for (var j=0;j<root.values.length;j++) {
                 var x = left + (w * j / (root.values.length-1))
-                var py = top + h - h * root.values[j] / 100
+                var py = top + h - h * root.values[j] / maximum
                 pts.push([x,py])
                 ctx.textAlign = "center"
                 ctx.fillStyle = "#69708D"
-                ctx.fillText(root.labels[j], x, top+h+18)
+                if (root.labelStride <= 1 || j === root.values.length-1 || (j % root.labelStride === 0 && j < root.values.length-2))
+                    ctx.fillText(root.labels[j], x, top+h+18)
             }
             // soft area fill
             var grad = ctx.createLinearGradient(0,top,0,top+h)
@@ -70,7 +77,12 @@ Item {
         }
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
     }
     onValuesChanged: canvas.requestPaint()
     onLabelsChanged: canvas.requestPaint()
+    onAxisMaximumChanged: canvas.requestPaint()
+    onAxisTickLabelsChanged: canvas.requestPaint()
+    onLabelStrideChanged: canvas.requestPaint()
+    onShowValueBubbleChanged: canvas.requestPaint()
 }
