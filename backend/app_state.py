@@ -353,6 +353,10 @@ class AppState(QObject):
         # as interrupted during the next application startup.
         self._stop_session("interrupted")
 
+    @Property(int, notify=sessionChanged)
+    def activeSeconds(self):
+        return self._elapsed_seconds
+
     @Property(str, notify=sessionChanged)
     def elapsedText(self):
         h = self._elapsed_seconds // 3600

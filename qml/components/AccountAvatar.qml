@@ -1,7 +1,6 @@
 import QtQuick
 import "../theme" as Style
 
-// Shared avatar. The next stage can add a real image source here.
 Rectangle {
     id: root
     implicitWidth: 42
@@ -12,7 +11,19 @@ Rectangle {
         ? (authService.userName.trim() || authService.userEmail.trim() || "Пользователь")
         : "Гость"
 
+    Image {
+        id: photo
+        anchors.fill: parent
+        source: authService && authService.userId ? authService.avatarUrl : ""
+        asynchronous: true
+        cache: false
+        mipmap: true
+        fillMode: Image.PreserveAspectFit
+        visible: status === Image.Ready
+    }
+
     Text {
+        visible: !photo.visible
         anchors.centerIn: parent
         text: root.displayName.charAt(0).toUpperCase()
         color: "#665080"

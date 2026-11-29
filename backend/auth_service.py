@@ -1,14 +1,16 @@
 
+import base64
 import json
 import os
 from pathlib import Path
 
 import keyring
 from dotenv import load_dotenv
-from PySide6.QtCore import QObject, Property, QThread, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, Property, QThread, QTimer, QUrl, Signal, Slot
 from supabase import create_client
 from supabase.client import ClientOptions
 
+from . import avatars
 from .cloud_sync import upload_pending
 from .sync_repository import has_pending
 
@@ -57,6 +59,7 @@ class AuthWorker(QThread):
 
     resultReady = Signal(str, str)
     profileReady = Signal(str, str, str)
+    avatarReady = Signal(str, str, str)
 
     def __init__(
         self,
@@ -78,6 +81,10 @@ class AuthWorker(QThread):
 
     def run(self):
         try:
+            if self.action in ("avatar_load", "avatar_upload", "avatar_remove"):
+                self._avatar()
+                return
+
             if self.action == "sync":
                 self._sync_sessions()
                 return
@@ -156,6 +163,18 @@ class AuthWorker(QThread):
                     )
 
         except Exception as exc:
+            if self.action.startswith("avatar_"):
+                detail = str(exc).lower()
+                if isinstance(exc, avatars.AvatarError):
+                    message = str(exc)
+                elif any(term in detail for term in ("policy", "403", "bucket", "unauthorized", "row-level")):
+                    message = "Нет доступа к хранилищу фото. Проверьте bucket avatars и его политики."
+                elif any(term in detail for term in ("jwt", "refresh token", "session", "401")):
+                    message = "Сессия истекла. Войдите в аккаунт заново."
+                else:
+                    message = "Сервер не подтвердил операцию с фото. Проверьте подключение и повторите попытку."
+                self.resultReady.emit("avatar_error", message)
+                return
             status = (
                 "profile_error"
                 if self.action == "update_name"
@@ -165,6 +184,44 @@ class AuthWorker(QThread):
 
         finally:
             self.password = ""
+
+    def _avatar(self):
+        data = avatars.prepare(self.email) if self.action == "avatar_upload" else None
+        stored = keyring.get_password(SERVICE_NAME, CREDENTIAL_NAME)
+        if not stored:
+            raise avatars.AvatarError("Для управления фото войдите в аккаунт заново.")
+        public_key = self.key.startswith("sb_publishable_")
+        if not public_key:
+            try:
+                payload = self.key.split(".")[1]
+                claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+                public_key = claims.get("role") == "anon"
+            except (IndexError, ValueError, AttributeError):
+                pass
+        if not public_key:
+            raise avatars.AvatarError("Для фотографий нужен клиентский ключ Supabase publishable или anon.")
+        tokens = json.loads(stored)
+        client = create_client(self.url, self.key, options=ClientOptions(
+            auto_refresh_token=False, persist_session=False, storage_client_timeout=15))
+        session = client.auth.set_session(tokens["access_token"], tokens["refresh_token"]).session
+        if not session or str(session.user.id) != self.name:
+            raise avatars.AvatarError("Аккаунт изменился. Откройте профиль заново.")
+        save_session(session)
+        user = client.auth.get_user(session.access_token).user
+        if not user or str(user.id) != self.name:
+            raise avatars.AvatarError("Сервер не подтвердил аккаунт.")
+        if self.action == "avatar_load":
+            path = avatars.owned_path(self.name, (user.user_metadata or {}).get("avatar_path"))
+            url = avatars.cached_url(path)
+            self.avatarReady.emit(self.name, path, url)
+            if path and not url:
+                data = client.storage.from_("avatars").download(path)
+                url = avatars.write_cache(path, data)
+                self.avatarReady.emit(self.name, path, url)
+            self.resultReady.emit("avatar_done", "")
+        else:
+            warning = avatars.change(client, user, data, self.avatarReady.emit)
+            self.resultReady.emit("avatar_done", warning)
 
     def _sync_sessions(self):
         # This action runs in the same serialized worker slot as all auth
@@ -212,6 +269,8 @@ class AuthWorker(QThread):
         email = str(user.email or "").strip()
         user_id = str(user.id or "").strip()
         self.profileReady.emit(name, email, user_id)
+        path = avatars.owned_path(user_id, metadata.get("avatar_path"))
+        self.avatarReady.emit(user_id, path, avatars.cached_url(path))
 
     def _update_name(self):
         stored = keyring.get_password(SERVICE_NAME, CREDENTIAL_NAME)
@@ -507,12 +566,20 @@ class AuthService(QObject):
     profileSaved = Signal()
     profileErrorOccurred = Signal(str)
     busyChanged = Signal()
+    avatarChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
         self._busy = False
         self._worker = None
+        self._signout_after_avatar = False
+        self._avatar_path = ""
+        self._avatar_url = ""
+        self._avatar_message = ""
+        self._avatar_retry = QTimer(self)
+        self._avatar_retry.setSingleShot(True)
+        self._avatar_retry.timeout.connect(self._load_avatar)
         self._user_name = ""
         self._user_email = ""
         self._user_id = ""
@@ -532,6 +599,51 @@ class AuthService(QObject):
             "SUPABASE_KEY",
             ""
         )
+
+    @Property(str, notify=avatarChanged)
+    def avatarUrl(self):
+        return self._avatar_url
+
+    @Property(bool, notify=avatarChanged)
+    def hasAvatar(self):
+        return bool(self._avatar_path)
+
+    @Property(str, notify=avatarChanged)
+    def avatarMessage(self):
+        return self._avatar_message
+
+    @Property(bool, notify=busyChanged)
+    def avatarBusy(self):
+        return bool(self._worker and self._worker.action.startswith("avatar_"))
+
+    @Slot(str, str, str)
+    def _avatar_ready(self, uid, path, url):
+        if uid != self._user_id or self._closing or self._signout_after_avatar:
+            return
+        self._avatar_path, self._avatar_url = path, url
+        self.avatarChanged.emit()
+        if path and not url:
+            self._avatar_retry.start(100 if not self.avatarBusy else 30000)
+        else:
+            self._avatar_retry.stop()
+
+    def _load_avatar(self):
+        if self._closing or not self._user_id or not self._avatar_path or self._avatar_url:
+            return
+        if self._busy:
+            self._avatar_retry.start(1000)
+        else:
+            self._start("avatar_load", self._user_id, "", "")
+
+    @Slot(QUrl)
+    def uploadAvatar(self, file):
+        if self._user_id and file.isLocalFile():
+            self._start("avatar_upload", self._user_id, file.toLocalFile(), "")
+
+    @Slot()
+    def removeAvatar(self):
+        if self._user_id and self._avatar_path:
+            self._start("avatar_remove", self._user_id, "", "")
 
     @Property(bool, notify=busyChanged)
     def busy(self):
@@ -554,11 +666,18 @@ class AuthService(QObject):
         self._user_name = name
         self._user_email = email
         if self._user_id != user_id:
+            self._reset_avatar()
             self._user_id = user_id
             self.userIdChanged.emit()
         self.profileChanged.emit()
 
+    def _reset_avatar(self):
+        self._avatar_retry.stop()
+        self._avatar_path = self._avatar_url = self._avatar_message = ""
+        self.avatarChanged.emit()
+
     def _clear_profile(self):
+        self._reset_avatar()
         self._user_name = ""
         self._user_email = ""
         if self._user_id:
@@ -605,6 +724,10 @@ class AuthService(QObject):
 
     @Slot()
     def signOut(self):
+        if self.avatarBusy:
+            self._signout_after_avatar = True
+            self._avatar_retry.stop()
+            return
         self._start(
             "signout",
             "",
@@ -662,6 +785,10 @@ class AuthService(QObject):
             self._key
         )
 
+        self._worker.avatarReady.connect(self._avatar_ready)
+        if action.startswith("avatar_"):
+            self._avatar_message = ""
+            self.avatarChanged.emit()
         self._worker.profileReady.connect(
             self._handle_profile_ready
         )
@@ -680,7 +807,13 @@ class AuthService(QObject):
 
     @Slot(str, str)
     def _handle_result(self, status, message):
-        if status == "signed_in":
+        if status in ("avatar_done", "avatar_error"):
+            if self._worker and self._worker.name == self._user_id:
+                self._avatar_message = message
+                self.avatarChanged.emit()
+                if self._worker.action == "avatar_load" and self._avatar_path and not self._avatar_url:
+                    self._avatar_retry.start(30000)
+        elif status == "signed_in":
             self._sync_requested = True
             self.signedIn.emit()
 
@@ -720,6 +853,10 @@ class AuthService(QObject):
             self._worker = None
         self._busy = False
         self.busyChanged.emit()
+        if self._signout_after_avatar and not self._closing:
+            self._signout_after_avatar = False
+            self.signOut()
+            return
         if self._sync_requested and not self._closing:
             self._sync_requested = False
             QTimer.singleShot(0, self.requestSync)

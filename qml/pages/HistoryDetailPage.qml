@@ -176,7 +176,7 @@ Flickable {
                 value: root.session.duration || "00:00:00"
                 accent: Style.Theme.lilac
                 softColor: "#F5F1FF"
-                iconText: "◷"
+                iconText: "ВМ"
             }
             MetricCard {
                 Layout.fillWidth: true
@@ -185,7 +185,7 @@ Flickable {
                 value: root.session.totalDuration || "00:00:00"
                 accent: Style.Theme.good
                 softColor: "#F3FBEB"
-                iconText: "◷"
+                iconText: "ОД"
             }
             MetricCard {
                 Layout.fillWidth: true

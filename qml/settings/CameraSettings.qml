@@ -16,7 +16,7 @@ Item {
                 Text{text:"Камера";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}
                 Text{text:"Выберите камеру для мониторинга осанки";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}
             }
-            Rectangle{Layout.preferredWidth:150;Layout.preferredHeight:42;radius:21;color:Style.Theme.goodSoft;Row{anchors.centerIn:parent;spacing:8;Text{text:"▣";font.pixelSize:16}Text{text:"Камера готова";font.family:Style.Theme.fontFamily;font.pixelSize:12;font.weight:Font.DemiBold}}}
+            Rectangle{Layout.preferredWidth:150;Layout.preferredHeight:42;radius:21;color:Style.Theme.goodSoft;Row{anchors.centerIn:parent;spacing:8;Image{width:18;height:18;source:"../../assets/icons/camera_dark.png";fillMode:Image.PreserveAspectFit;anchors.verticalCenter:parent.verticalCenter}Text{text:"Камера готова";font.family:Style.Theme.fontFamily;font.pixelSize:12;font.weight:Font.DemiBold}}}
         }
 
         RowLayout {
@@ -35,14 +35,14 @@ Item {
                     Layout.fillWidth:true;Layout.preferredHeight:260;cardColor:"#FBFAF8"
                     Column{anchors.fill:parent;anchors.margins:16;spacing:12
                         Text{width:parent.width;wrapMode:Text.WordWrap;text:"Настройки камеры";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:15;font.weight:Font.Bold}
-                        Row{width:parent.width;height:82;spacing:8
-                            Rectangle{width:44;height:44;radius:22;color:"white";Text{anchors.centerIn:parent;text:"⇆";font.pixelSize:20}}
-                            Column{width:Math.max(0,parent.width-44-48-2*parent.spacing);spacing:3;anchors.verticalCenter:parent.verticalCenter;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Зеркальное изображение";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Отображать изображение зеркально";color:Style.Theme.textMuted;font.family:Style.Theme.fontFamily;font.pixelSize:10}}
+                        Row{width:parent.width;height:78;spacing:8
+                            Rectangle{anchors.verticalCenter:parent.verticalCenter;width:44;height:44;radius:22;color:"white";LetterIcon { text: "ЗИ" }}
+                            Column{width:Math.max(0,parent.width-44-48-2*parent.spacing);spacing:3;anchors.verticalCenter:parent.verticalCenter;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Зеркальное изображение";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Отображать изображение зеркально";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:Style.Theme.micro}}
                             ToggleSwitch{width:48;height:28;checked:root.mirrorCamera;anchors.verticalCenter:parent.verticalCenter;onToggled:root.mirrorCamera=checked}
                         }
-                        Row{width:parent.width;height:86;spacing:8
-                            Rectangle{width:44;height:44;radius:22;color:"white";Text{anchors.centerIn:parent;text:"⌘";font.pixelSize:19}}
-                            Column{width:Math.max(0,parent.width-44-48-2*parent.spacing);spacing:3;anchors.verticalCenter:parent.verticalCenter;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Показывать скелет позы";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Показывать ключевые точки и линии позы в окне камеры";color:Style.Theme.textMuted;font.family:Style.Theme.fontFamily;font.pixelSize:10}}
+                        Row{width:parent.width;height:78;spacing:8
+                            Rectangle{anchors.verticalCenter:parent.verticalCenter;width:44;height:44;radius:22;color:"white";LetterIcon { text: "СП" }}
+                            Column{width:Math.max(0,parent.width-44-48-2*parent.spacing);spacing:3;anchors.verticalCenter:parent.verticalCenter;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Показывать скелет позы";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Показывать ключевые точки и линии позы в окне камеры";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:Style.Theme.micro}}
                             ToggleSwitch{width:48;height:28;checked:appState.skeletonVisible;anchors.verticalCenter:parent.verticalCenter;onToggled:appState.setSkeletonVisible(checked)}
                         }
                     }
@@ -50,8 +50,8 @@ Item {
                 AppCard {
                     Layout.fillWidth:true;Layout.preferredHeight:142;cardColor:Style.Theme.lilacSoft;strokeColor:"#E0D7F6"
                     Row{anchors.fill:parent;anchors.margins:18;spacing:14
-                        Rectangle{width:42;height:42;radius:21;color:"#DACEFA";Text{anchors.centerIn:parent;text:"ⓘ";font.pixelSize:19;color:"#3E3471"}}
-                        Column{width:parent.width-60;spacing:4;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Хорошее освещение помогает";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;text:"Для лучшего результата убедитесь, что верхняя часть тела и плечи хорошо видны";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.2}}
+                        Rectangle{anchors.verticalCenter:parent.verticalCenter;width:42;height:42;radius:21;color:"#DACEFA";LetterIcon { text: "Р" }}
+                        Column{anchors.verticalCenter:parent.verticalCenter;width:parent.width-60;spacing:4;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Хорошее освещение помогает";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;text:"Для лучшего результата убедитесь, что верхняя часть тела и плечи хорошо видны";wrapMode:Text.WordWrap;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11;lineHeight:1.2}}
                     }
                 }
                 Item{Layout.fillHeight:true}

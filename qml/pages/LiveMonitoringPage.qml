@@ -134,8 +134,8 @@ Flickable {
                         anchors.fill:parent;anchors.margins:16;spacing:8
                         Text{text:"СОВЕТ ПО ОСАНКЕ";color:"#74778A";font.family:Style.Theme.fontFamily;font.pixelSize:10;font.weight:Font.Bold;font.letterSpacing:1}
                         Row{width:parent.width;spacing:12
-                            Rectangle{width:48;height:48;radius:13;color:Style.Theme.lilacSoft;Text{anchors.centerIn:parent;text:"☼";font.pixelSize:24;color:Style.Theme.textPrimary}}
-                            Text{width:parent.width-60;text:appState.postureTip;color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:11;wrapMode:Text.WordWrap;lineHeight:1.2}
+                            Rectangle{width:48;height:48;radius:13;color:Style.Theme.lilacSoft;LetterIcon { text: "Р" }}
+                            Text{anchors.verticalCenter:parent.verticalCenter;width:parent.width-60;text:appState.postureTip;color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:11;wrapMode:Text.WordWrap;lineHeight:1.2}
                         }
                     }
                 }

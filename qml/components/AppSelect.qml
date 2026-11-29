@@ -33,6 +33,7 @@ ComboBox {
         anchors.verticalCenter: parent.verticalCenter
     }
     popup: Popup {
+        margins: 6
         y: root.height + 5
         width: root.width
         implicitHeight: contentItem.implicitHeight + 8
@@ -63,7 +64,7 @@ ComboBox {
         }
         background: Rectangle {
             radius: 9
-            color: root.highlightedIndex === index ? Style.Theme.lilacSoft : "transparent"
+            color: hovered || root.highlightedIndex === index ? Style.Theme.lilacSoft : "transparent"
         }
     }
 }

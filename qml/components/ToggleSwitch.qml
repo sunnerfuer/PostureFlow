@@ -4,6 +4,7 @@ import "../theme" as Style
 Item {
     id: root
     property bool checked: true
+    opacity: enabled ? 1 : 0.55
     signal toggled(bool checked)
     implicitWidth: 48
     implicitHeight: 28
@@ -12,6 +13,8 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: root.checked ? Style.Theme.lime : "#DDDCE1"
+        border.width: pointer.containsMouse || pointer.pressed ? 1 : 0
+        border.color: pointer.pressed ? Style.Theme.textSecondary : Style.Theme.textMuted
         Behavior on color { ColorAnimation { duration: 140 } }
     }
     Rectangle {
@@ -23,7 +26,11 @@ Item {
         Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
     }
     MouseArea {
+        id: pointer
         anchors.fill: parent
+        anchors.topMargin: -4
+        anchors.bottomMargin: -4
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             root.checked = !root.checked

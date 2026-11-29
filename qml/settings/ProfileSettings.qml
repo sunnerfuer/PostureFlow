@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts
 import "../theme" as Style
 import "../components"
@@ -12,6 +13,17 @@ Item {
                                       && authService !== undefined
                                       ? authService.busy : false
 
+    readonly property bool signedIn: !!(authService && authService.userId)
+    property bool confirmRemoval: false
+    Dialogs.FileDialog {
+        id: picker
+        property string owner: ""
+        title: "Выберите фото профиля"
+        nameFilters: ["Изображения (*.png *.jpg *.jpeg *.webp *.PNG *.JPG *.JPEG *.WEBP)"]
+        onAccepted: if (root.signedIn && owner === authService.userId)
+                        authService.uploadAvatar(selectedFile)
+    }
+
     Component.onCompleted: {
         if (authService !== null && authService !== undefined)
             nameField.text = authService.userName
@@ -23,6 +35,11 @@ Item {
         function onProfileChanged() {
             nameField.text = authService.userName
             profileMessage.text = ""
+        }
+
+        function onUserIdChanged() {
+            root.confirmRemoval = false
+            picker.close()
         }
 
         function onProfileSaved() {
@@ -57,7 +74,7 @@ Item {
             }
 
             Text {
-                text: "Настройте основные параметры ежедневного мониторинга"
+                text: "Управляйте личными данными и настройками аккаунта"
                 color: Style.Theme.textSecondary
                 font.family: Style.Theme.fontFamily
                 font.pixelSize: 14
@@ -66,51 +83,155 @@ Item {
 
         AppCard {
             Layout.fillWidth: true
-            Layout.preferredHeight: 330
+            Layout.preferredHeight: Math.max(330, profileContent.implicitHeight + 44)
 
             Column {
+                id: profileContent
                 anchors.fill: parent
                 anchors.margins: 22
                 spacing: 18
 
-                Row {
+                GridLayout {
+                    id: header
                     width: parent.width
-                    height: 72
-                    spacing: 14
+                    columns: root.signedIn && width < 500 ? 1 : 2
+                    columnSpacing: Style.Theme.gap
+                    rowSpacing: 12
 
-                    AccountAvatar {
-                        id: profileAvatar
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 64
+                    Row {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.alignment: Qt.AlignVCenter
                         height: 64
+                        Layout.preferredHeight: 64
+                        spacing: 14
+
+                        AccountAvatar {
+                            id: profileAvatar
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 64
+                            height: 64
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(0, parent.width - profileAvatar.width - parent.spacing)
+                            spacing: 3
+
+                            Text {
+                                width: parent.width
+                                text: profileAvatar.displayName
+                                elide: Text.ElideRight
+                                color: Style.Theme.textPrimary
+                                font.family: Style.Theme.fontFamily
+                                font.pixelSize: 18
+                                font.weight: Font.Bold
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: authService !== null && authService !== undefined
+                                      && authService.userEmail.length > 0
+                                      ? authService.userEmail : "Почта не указана"
+                                elide: Text.ElideRight
+                                color: Style.Theme.textSecondary
+                                font.family: Style.Theme.fontFamily
+                                font.pixelSize: 11
+                            }
+                        }
                     }
 
                     Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 78
-                        spacing: 3
+                        visible: root.signedIn
+                        Layout.preferredWidth: Math.min(header.width, Math.max(actionRow.implicitWidth, hint.implicitWidth))
+                        Layout.alignment: (header.columns === 1 ? Qt.AlignLeft : Qt.AlignRight) | Qt.AlignVCenter
+                        spacing: 5
 
-                        Text {
-                            width: parent.width
-                            text: profileAvatar.displayName
-                            elide: Text.ElideRight
-                            color: Style.Theme.textPrimary
-                            font.family: Style.Theme.fontFamily
-                            font.pixelSize: 18
-                            font.weight: Font.Bold
+                        Row {
+                            id: actionRow
+                            spacing: 14
+
+                            AppButton {
+                                visible: !root.confirmRemoval
+                                width: implicitContentWidth + 28
+                                height: 36
+                                padding: 0
+                                enabled: !root.authBusy
+                                text: authService && authService.hasAvatar ? "Изменить фото" : "Загрузить фото"
+                                onClicked: {
+                                    picker.owner = authService.userId
+                                    picker.open()
+                                }
+                            }
+                            Button {
+                                id: removePhoto
+                                visible: !!(authService && authService.hasAvatar)
+                                height: 36
+                                enabled: !root.authBusy
+                                padding: 2
+                                background: Rectangle {
+                                    color: "transparent"
+                                    radius: Style.Theme.controlRadius
+                                    border.width: removePhoto.visualFocus ? 1 : 0
+                                    border.color: "#AF5547"
+                                }
+                                contentItem: Text {
+                                    text: removePhoto.text
+                                    color: removePhoto.enabled ? "#AF5547" : Style.Theme.textMuted
+                                    font.family: Style.Theme.fontFamily
+                                    font.pixelSize: Style.Theme.secondary
+                                    font.underline: removePhoto.hovered || removePhoto.visualFocus
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                                text: root.confirmRemoval ? "Да, удалить" : "Удалить"
+                                onClicked: {
+                                    if (root.confirmRemoval) {
+                                        root.confirmRemoval = false
+                                        authService.removeAvatar()
+                                    } else {
+                                        root.confirmRemoval = true
+                                    }
+                                }
+                            }
+                            AppButton {
+                                visible: root.confirmRemoval
+                                height: 36
+                                width: implicitContentWidth + 24
+                                padding: 0
+                                text: "Отмена"
+                                onClicked: root.confirmRemoval = false
+                            }
+                            BusyIndicator {
+                                width: 32
+                                height: 32
+                                visible: running
+                                running: !!(authService && authService.avatarBusy)
+                            }
                         }
-
                         Text {
-                            width: parent.width
-                            text: authService !== null && authService !== undefined
-                                  && authService.userEmail.length > 0
-                                  ? authService.userEmail : "Почта не указана"
-                            elide: Text.ElideRight
+                            id: hint
+                            text: root.confirmRemoval ? "Удалить фотографию профиля?"
+                                  : "PNG, JPG, JPEG или WEBP · до 5 МБ"
                             color: Style.Theme.textSecondary
                             font.family: Style.Theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: Style.Theme.micro
+                        }
+                        Text {
+                            width: parent.width
+                            text: authService ? authService.avatarMessage : ""
+                            visible: text.length > 0
+                            wrapMode: Text.WordWrap
+                            color: "#AF5547"
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: Style.Theme.secondary
                         }
                     }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: Style.Theme.border
                 }
 
                 Column {
@@ -252,7 +373,8 @@ Item {
 
                         AppSelect {
                             width: parent.width
-                            model: ["Понедельник", "Воскресенье"]
+                            model: ["Понедельник", "Вторник", "Среда", "Четверг",
+                                    "Пятница", "Суббота", "Воскресенье"]
                             currentIndex: 0
                         }
                     }

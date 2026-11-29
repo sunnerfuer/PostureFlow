@@ -90,6 +90,14 @@ Row {
                 smooth: true
                 mipmap: true
             }
+            Rectangle {
+                visible: notificationService.unread
+                width: 8; height: 8; radius: 4
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 4
+                color: Style.Theme.lilac
+            }
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         ToolTip.visible: hovered && !notificationsPopup.opened
@@ -129,6 +137,7 @@ Row {
 
     Popup {
         id: notificationsPopup
+        onOpened: notificationService.markRead()
         parent: root
         x: root.width - width
         y: root.height + 10
@@ -166,7 +175,7 @@ Row {
                     spacing: 6
                     Text {
                         width: parent.width
-                        text: "Нет новых уведомлений"
+                        text: notificationService.title || "Нет новых уведомлений"
                         font.family: Style.Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -174,7 +183,7 @@ Row {
                     }
                     Text {
                         width: parent.width
-                        text: "Здесь будут появляться напоминания и сообщения о мониторинге"
+                        text: notificationService.body || "Здесь будут появляться напоминания и сообщения о мониторинге"
                         wrapMode: Text.WordWrap
                         font.family: Style.Theme.fontFamily
                         font.pixelSize: 12

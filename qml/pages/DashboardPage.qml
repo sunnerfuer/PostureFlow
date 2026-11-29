@@ -100,7 +100,7 @@ Flickable {
                             Text { text:"Нет данных"; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily; font.pixelSize:12 }
                         }
                         Rectangle { width:48;height:48;radius:24;color:"#F7C6B3";anchors.verticalCenter:parent.verticalCenter
-                            Text { anchors.centerIn:parent;text:"✎";font.pixelSize:22;color:Style.Theme.textPrimary }
+                            LetterIcon { text: "КО" }
                         }
                     }
                 }
@@ -165,7 +165,7 @@ Flickable {
                 Column { anchors.fill:parent;anchors.margins:18;spacing:9
                     Text{text:"Сеансы сегодня";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:18;font.weight:Font.Bold}
                     Row { width:parent.width; spacing:12
-                        Rectangle{width:54;height:54;radius:14;color:Style.Theme.lilacSoft;Text{anchors.centerIn:parent;text:"◎";font.pixelSize:26;color:"#34275E"}}
+                        Rectangle{width:54;height:54;radius:14;color:Style.Theme.lilacSoft;LetterIcon { text: "С" }}
                         Column { width:parent.width-66; spacing:3
                             Text { text:root.summary.todaySessions; font.family:Style.Theme.fontFamily; font.pixelSize:24; font.weight:Font.Bold; color:Style.Theme.textPrimary }
                             Text { width:parent.width; wrapMode:Text.WordWrap; text:"Завершены или прерваны"; font.family:Style.Theme.fontFamily; font.pixelSize:12; color:Style.Theme.textSecondary }

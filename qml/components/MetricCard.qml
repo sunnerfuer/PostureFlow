@@ -10,7 +10,7 @@ AppCard {
     property string footnote: ""
     property color accent: Style.Theme.lilac
     property color softColor: Style.Theme.lilacSoft
-    property string iconText: "◉"
+    required property string iconText
     cardColor: softColor
     strokeColor: Qt.rgba(accent.r, accent.g, accent.b, 0.28)
 
@@ -43,7 +43,7 @@ AppCard {
             Rectangle {
                 width: 46; height: 46; radius: 23
                 color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.35)
-                Text { anchors.centerIn: parent; text: root.iconText; font.pixelSize: 20; color: Style.Theme.textPrimary }
+                LetterIcon { text: root.iconText }
             }
         }
         Text {

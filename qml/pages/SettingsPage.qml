@@ -1,5 +1,6 @@
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../theme" as Style
@@ -60,34 +61,59 @@ Flickable {
                     }
                 }
 
-                Rectangle {
+                Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 170
+                    Layout.preferredHeight: width * 3 / 4
 
-                    radius: 18
-                    clip: true
-                    color: Style.Theme.lilacSoft
+                    Rectangle {
+                        id: roundedMask
+                        anchors.fill: parent
+                        radius: 18
+                        visible: false
+                        layer.enabled: true
+                    }
 
                     Image {
                         anchors.fill: parent
-                        source: "../../assets/settings_deco.png"
-                        fillMode: Image.PreserveAspectFit
+                        source: "../../assets/garfield.jpeg"
+                        fillMode: Image.PreserveAspectCrop
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: roundedMask
+                        }
+                    }
+
+                    Text {
+                        anchors.top: parent.top
+                        anchors.topMargin: 7
+                        anchors.left: parent.left
+                        anchors.leftMargin: parent.width * 0.29
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        text: "Большие перемены\nначинаются с мелочей"
+                        horizontalAlignment: Text.AlignHCenter
+                        color: Style.Theme.textPrimary
+                        font.family: Style.Theme.fontFamily
+                        font.pixelSize: Style.Theme.body
+                        font.weight: Font.DemiBold
                     }
                 }
 
                 AppCard {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 125
+                    Layout.preferredHeight: 88
 
                     Text {
                         anchors.fill: parent
-                        anchors.margins: 18
-
-                        text: "«Здоровая осанка сегодня —\nбольше энергии завтра.»   ✦"
-
+                        anchors.margins: 16
+                        text: "«Немного старания сегодня — комфортнее завтра.» ✦"
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.WordWrap
                         color: Style.Theme.textPrimary
                         font.family: Style.Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: Style.Theme.secondary
                         lineHeight: 1.3
                     }
                 }

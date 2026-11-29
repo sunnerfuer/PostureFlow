@@ -66,7 +66,7 @@ Flickable {
 
         RowLayout {
             Layout.fillWidth:true;Layout.preferredHeight:root.compactSize(170, 20);spacing:Math.round(16 * root.uiScale)
-            MetricCard{Layout.fillWidth:true;Layout.fillHeight:true;title:"ВРЕМЯ МОНИТОРИНГА";value:root.period.active;footnote:root.summary.ready ? "Паузы: " + root.period.paused : "Не удалось загрузить данные";accent:Style.Theme.lilac;softColor:Style.Theme.lilacSoft;iconText:"☺"}
+            MetricCard{Layout.fillWidth:true;Layout.fillHeight:true;title:"ВРЕМЯ МОНИТОРИНГА";value:root.period.active;footnote:root.summary.ready ? "Паузы: " + root.period.paused : "Не удалось загрузить данные";accent:Style.Theme.lilac;softColor:Style.Theme.lilacSoft;iconText:"ВМ"}
             AppCard {
                 Layout.fillWidth:true;Layout.fillHeight:true;cardColor:Style.Theme.goodSoft;strokeColor:"#DDEDC2"
                 Row{anchors.fill:parent;anchors.margins:20;spacing:12
@@ -78,7 +78,7 @@ Flickable {
                     CircularProgress{width:90;height:90;value:0;accent:"#70B623";track:"#DCECC2";strokeWidth:10;anchors.verticalCenter:parent.verticalCenter;Text{anchors.centerIn:parent;text:"—";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:18;font.weight:Font.Bold}}
                 }
             }
-            MetricCard{Layout.fillWidth:true;Layout.fillHeight:true;title:"КОРРЕКТИРОВКИ";value:"—";footnote:"Нет данных об осанке";accent:Style.Theme.peach;softColor:Style.Theme.peachSoft;iconText:"✎"}
+            MetricCard{Layout.fillWidth:true;Layout.fillHeight:true;title:"КОРРЕКТИРОВКИ";value:"—";footnote:"Нет данных об осанке";accent:Style.Theme.peach;softColor:Style.Theme.peachSoft;iconText:"КО"}
         }
 
         RowLayout {
