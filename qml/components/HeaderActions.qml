@@ -164,31 +164,61 @@ Row {
                 color: Style.Theme.textPrimary
             }
             Rectangle { width: parent.width; height: 1; color: Style.Theme.border }
-            Rectangle {
+            ListView {
                 width: parent.width
-                height: 88
-                radius: 12
-                color: Style.Theme.lilacSoft
-                Column {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 6
-                    Text {
-                        width: parent.width
-                        text: notificationService.title || "Нет новых уведомлений"
-                        font.family: Style.Theme.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        color: Style.Theme.textPrimary
+                height: Math.min(contentHeight, 260)
+                clip: true
+                spacing: 6
+                model: notificationService.entries
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                delegate: Rectangle {
+                    required property var modelData
+                    width: ListView.view.width
+                    height: message.implicitHeight + 24
+                    color: Style.Theme.lilacSoft
+                    radius: 12
+                    Column {
+                        id: message
+                        x: 12; y: 12; width: parent.width - 24
+                        spacing: 5
+                        Text {
+                            text: modelData.time + " · " + modelData.interval
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: Style.Theme.micro
+                            color: Style.Theme.textSecondary
+                        }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: modelData.title
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: Style.Theme.secondary
+                            font.weight: Font.DemiBold
+                            color: Style.Theme.textPrimary
+                        }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: modelData.body
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: Style.Theme.secondary
+                            color: Style.Theme.textSecondary
+                        }
                     }
-                    Text {
-                        width: parent.width
-                        text: notificationService.body || "Здесь будут появляться напоминания и сообщения о мониторинге"
-                        wrapMode: Text.WordWrap
-                        font.family: Style.Theme.fontFamily
-                        font.pixelSize: 12
-                        color: Style.Theme.textSecondary
-                    }
+                }
+            }
+            Text {
+                visible: notificationService.entries.length === 0
+                text: "Нет новых уведомлений"
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: Style.Theme.secondary
+                color: Style.Theme.textSecondary
+            }
+            Connections {
+                target: notificationService
+                function onMessageChanged() {
+                    if (notificationsPopup.opened && notificationService.unread)
+                        notificationService.markRead()
                 }
             }
             MenuOption {

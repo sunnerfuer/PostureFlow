@@ -7,7 +7,6 @@ import "../components"
 Item {
     id: root
     anchors.fill: parent
-    property bool mirrorCamera: true
     ColumnLayout {
         anchors.fill:parent;anchors.margins:Style.Theme.pagePadding;spacing:18
         RowLayout {
@@ -27,7 +26,7 @@ Item {
                 AppSelect{Layout.fillWidth:true;Layout.preferredHeight:48;model:["Встроенная веб-камера (1080p)","Внешняя USB-камера"];currentIndex:0}
                 Item{height:4;width:1}
                 Text{text:"Предпросмотр камеры";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}
-                WebcamPreview{Layout.fillWidth:true;Layout.fillHeight:true;Layout.maximumHeight:360;postureKey:"good";skeletonVisible:appState.skeletonVisible;mirrored:root.mirrorCamera;live:false;onSkeletonToggled:appState.setSkeletonVisible(checked)}
+                WebcamPreview{Layout.fillWidth:true;Layout.fillHeight:true;Layout.maximumHeight:360;postureKey:"good";skeletonVisible:appState.skeletonVisible;mirrored:appState.cameraMirrored;live:false;onSkeletonToggled:appState.setSkeletonVisible(checked)}
             }
             ColumnLayout {
                 Layout.preferredWidth:390;Layout.fillHeight:true;spacing:16
@@ -38,7 +37,7 @@ Item {
                         Row{width:parent.width;height:78;spacing:8
                             Rectangle{anchors.verticalCenter:parent.verticalCenter;width:44;height:44;radius:22;color:"white";LetterIcon { text: "ЗИ" }}
                             Column{width:Math.max(0,parent.width-44-48-2*parent.spacing);spacing:3;anchors.verticalCenter:parent.verticalCenter;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Зеркальное изображение";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:13;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Отображать изображение зеркально";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:Style.Theme.micro}}
-                            ToggleSwitch{width:48;height:28;checked:root.mirrorCamera;anchors.verticalCenter:parent.verticalCenter;onToggled:root.mirrorCamera=checked}
+                            ToggleSwitch{width:48;height:28;checked:appState.cameraMirrored;anchors.verticalCenter:parent.verticalCenter;onToggled:appState.cameraMirrored=checked}
                         }
                         Row{width:parent.width;height:78;spacing:8
                             Rectangle{anchors.verticalCenter:parent.verticalCenter;width:44;height:44;radius:22;color:"white";LetterIcon { text: "СП" }}

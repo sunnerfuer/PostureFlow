@@ -3,7 +3,7 @@ name = "postureflow-frontend"
 version = "0.1.0"
 description = "PostureFlow desktop frontend prototype"
 requires-python = ">=3.10"
-dependencies = ["PySide6>=6.7,<7"]
+dependencies = ["PySide6>=6.11.2,<7", "mediapipe==1.0.0", "numpy>=2,<3"]
 
 [project.scripts]
 postureflow = "app:main"

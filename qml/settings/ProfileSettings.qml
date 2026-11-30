@@ -336,47 +336,22 @@ Item {
                     }
                 }
 
-                Row {
+                Column {
                     width: parent.width
-                    spacing: 18
+                    spacing: 7
 
-                    Column {
-                        width: (parent.width - 18) / 2
-                        spacing: 7
-
-                        Text {
-                            text: "Цель мониторинга по умолчанию"
-                            color: Style.Theme.textPrimary
-                            font.family: Style.Theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                        }
-
-                        AppSelect {
-                            width: parent.width
-                            model: ["1 час в день", "2 часа в день", "3 часа в день"]
-                            currentIndex: 1
-                        }
+                    Text {
+                        text: "Цель мониторинга по умолчанию"
+                        color: Style.Theme.textPrimary
+                        font.family: Style.Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
                     }
 
-                    Column {
-                        width: (parent.width - 18) / 2
-                        spacing: 7
-
-                        Text {
-                            text: "Начало недели"
-                            color: Style.Theme.textPrimary
-                            font.family: Style.Theme.fontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                        }
-
-                        AppSelect {
-                            width: parent.width
-                            model: ["Понедельник", "Вторник", "Среда", "Четверг",
-                                    "Пятница", "Суббота", "Воскресенье"]
-                            currentIndex: 0
-                        }
+                    AppSelect {
+                        width: parent.width
+                        model: ["1 час в день", "2 часа в день", "3 часа в день"]
+                        currentIndex: 1
                     }
                 }
             }

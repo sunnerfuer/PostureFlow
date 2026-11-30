@@ -7,7 +7,6 @@ import "../components"
 Item {
     anchors.fill: parent
     property bool reminders: true
-    readonly property var breakIntervals: [0, 15, 30, 45, 60]
     ColumnLayout {
         anchors.fill:parent;anchors.margins:Style.Theme.pagePadding;spacing:18
         Column{spacing:4;Text{text:"Уведомления";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:30;font.weight:Font.Bold}Text{text:"Настройте, как PostureFlow будет напоминать о необходимости скорректировать позу";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:14}}
@@ -42,29 +41,62 @@ Item {
                         id: breakInterval
                         width: 210
                         anchors.verticalCenter: parent.verticalCenter
-                        model: ["Выключено", "15 минут", "30 минут", "45 минут", "60 минут"]
-                        currentIndex: breakIntervals.indexOf(notificationService.intervalMinutes)
-                        onActivated: index => notificationService.setInterval(breakIntervals[index])
+                        model: notificationService.intervalLabels
+                        currentIndex: notificationService.intervalIndex
+                        onActivated: index => notificationService.selectInterval(index)
                     }
                 }
                 Rectangle { width: parent.width; height: 1; color: Style.Theme.border }
                 Row{width:parent.width;spacing:14;height:Math.max(copy3.implicitHeight, control3.height) + 28
-                    Column{id:copy3;anchors.verticalCenter:parent.verticalCenter;width:parent.width-control3.width-preview.width-2*parent.spacing;spacing:4;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Звук уведомлений";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:14;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Воспроизводить тихий звук вместе с напоминанием";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}}
+                    Column{id:copy3;anchors.verticalCenter:parent.verticalCenter;width:parent.width-control3.width-parent.spacing;spacing:4;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Звук уведомлений";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:14;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Воспроизводить тихий звук вместе с напоминанием";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}}
+                    ToggleSwitch{id:control3;checked:notificationService.soundEnabled;anchors.verticalCenter:parent.verticalCenter;onToggled: value => { notificationService.setSound(value); control3.checked = Qt.binding(() => notificationService.soundEnabled) }}
+                }
+                Rectangle{width:parent.width;height:1;color:Style.Theme.border}
+                RowLayout {
+                    width: parent.width
+                    height: Math.max(melodyCopy.implicitHeight, melody.height) + 24
+                    spacing: 14
+                    Column {
+                        id: melodyCopy
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Text {
+                            text: "Мелодия уведомления"
+                            color: Style.Theme.textPrimary
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: Style.Theme.body
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: "Выберите приятный для вас звук напоминания"
+                            color: Style.Theme.textSecondary
+                            font.family: Style.Theme.fontFamily
+                            font.pixelSize: Style.Theme.micro
+                        }
+                    }
+                    AppSelect {
+                        id: melody
+                        Layout.preferredWidth: 158
+                        Layout.preferredHeight: 44
+                        enabled: notificationService.soundEnabled && count > 0
+                        opacity: enabled ? 1 : 0.55
+                        model: notificationService.melodyLabels
+                        currentIndex: notificationService.melodyIndex
+                        onActivated: index => notificationService.selectMelody(index)
+                    }
                     AppButton {
-                        id: preview
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 136
-                        height: 36
-                        padding: 0
-                        text: "Проверить звук"
-                        enabled: notificationService.soundEnabled
+                        Layout.preferredWidth: 125
+                        Layout.preferredHeight: 44
+                        text: "Прослушать"
+                        enabled: melody.enabled
                         baseColor: Style.Theme.surfaceSubtle
                         textColor: Style.Theme.textPrimary
                         onClicked: notificationService.playSound()
                     }
-                    ToggleSwitch{id:control3;checked:notificationService.soundEnabled;anchors.verticalCenter:parent.verticalCenter;onToggled: value => { notificationService.setSound(value); control3.checked = Qt.binding(() => notificationService.soundEnabled) }}
                 }
-                Rectangle{width:parent.width;height:1;color:Style.Theme.border}
+                Rectangle { width: parent.width; height: 1; color: Style.Theme.border }
                 Row{width:parent.width;spacing:14;height:Math.max(copy4.implicitHeight, control4.height) + 28
                     Column{id:copy4;anchors.verticalCenter:parent.verticalCenter;width:parent.width-control4.width-parent.spacing;spacing:4;Text{width:parent.width;wrapMode:Text.WordWrap;text:"Системные уведомления";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:14;font.weight:Font.DemiBold}Text{width:parent.width;wrapMode:Text.WordWrap;text:"Разрешить PostureFlow показывать системные уведомления";color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:11}}
                     ToggleSwitch{id:control4;checked:notificationService.systemEnabled;anchors.verticalCenter:parent.verticalCenter;onToggled: value => { notificationService.setSystem(value); control4.checked = Qt.binding(() => notificationService.systemEnabled) }}

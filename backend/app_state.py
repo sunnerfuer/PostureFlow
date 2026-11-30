@@ -7,9 +7,14 @@ from . import session_repository as sessions
 from . import analytics_repository as analytics
 from PySide6.QtCore import QObject, Property, Signal, Slot, QTimer
 
-from .mock_data import (
-    RECENT_EVENTS_BY_STATE,
-)
+POSTURES = {
+    "unknown": ("Поза не определена", "Расположитесь так, чтобы камера видела лицо и плечи."),
+    "unavailable": ("Модель недоступна", "Проверьте файл models/posture_rf_raw.joblib и перезапустите приложение."),
+    "acceptable": ("Допустимая осанка", "Расслабьте плечи и сохраняйте удобное положение."),
+    "forward": ("Наклон вперёд", "Слегка отведите корпус назад и расслабьте шею."),
+    "left_lean": ("Наклон влево", "Мягко верните корпус из левого наклона к центру."),
+    "right_lean": ("Наклон вправо", "Мягко верните корпус из правого наклона к центру."),
+}
 
 
 class AppState(QObject):
@@ -26,6 +31,7 @@ class AppState(QObject):
     cameraStartRequested = Signal()
     cameraResumeRequested = Signal()
     sessionChanged = Signal()
+    cameraMirrorChanged = Signal()
     skeletonChanged = Signal()
     recentEventsChanged = Signal()
     selectedSessionChanged = Signal()
@@ -40,8 +46,8 @@ class AppState(QObject):
     def __init__(self) -> None:
         super().__init__()
         self._current_page = "dashboard"
-        self._posture_key = "good"
-        self._confidence = 92
+        self._posture_key = "unknown"
+        self._confidence = -1
         # The original UI was initialized with a fictional active session.
         # A real session starts only after the user presses Start.
         self._monitoring_state = "not_started"  # not_started | active | paused
@@ -57,6 +63,7 @@ class AppState(QObject):
         self._last_checkpoint_second = -1
         self._current_user_id = None  # None marks a local guest session.
         sessions.prepare_storage()
+        self._camera_mirrored = True
         self._skeleton_visible = True
         self._settings_category = "camera"
         self._selected_session = {}
@@ -142,27 +149,15 @@ class AppState(QObject):
 
     @Property(str, notify=postureChanged)
     def postureLabel(self):
-        return {
-            "good": "ХОРОШАЯ ОСАНКА",
-            "forward": "НАКЛОН ВПЕРЁД",
-            "left": "НАКЛОН ВЛЕВО",
-        }[self._posture_key]
+        return POSTURES[self._posture_key][0]
 
     @Property(str, notify=postureChanged)
     def postureMessage(self):
-        return {
-            "good": "Положение выглядит сбалансированным",
-            "forward": "Слегка отведите корпус назад",
-            "left": "Верните плечи ближе к центру",
-        }[self._posture_key]
+        return POSTURES[self._posture_key][1]
 
     @Property(str, notify=postureChanged)
     def postureTip(self):
-        return {
-            "good": "Вы сидите хорошо. Расслабьте плечи и продолжайте работать в обычном режиме",
-            "forward": "Слегка отведите корпус назад и расслабьте шею. Расположите плечи над тазом",
-            "left": "Мягко верните плечи к центру. Держите корпус ровно и не наклоняйтесь в сторону",
-        }[self._posture_key]
+        return self.postureMessage
 
     @Property(int, notify=postureChanged)
     def confidence(self):
@@ -170,12 +165,14 @@ class AppState(QObject):
 
     @Slot(str, float)
     def applyBackendPosture(self, key: str, confidence: float):
-        if key not in ("good", "forward", "left"):
+        if key not in POSTURES:
             return
-        self._posture_key = key
-        self._confidence = max(0, min(100, int(round(confidence))))
-        self.postureChanged.emit()
-        self.recentEventsChanged.emit()
+        if not self.monitoringActive:
+            key = "unknown"
+        percentage = -1 if key in ("unknown", "unavailable") else max(0, min(100, round(confidence)))
+        if (key, percentage) != (self._posture_key, self._confidence):
+            self._posture_key, self._confidence = key, percentage
+            self.postureChanged.emit()
 
     @Slot(str)
     def applyBackendMonitoringState(self, state: str):
@@ -196,17 +193,6 @@ class AppState(QObject):
         if ok and display_date:
             self._last_calibration = display_date
         self.calibrationChanged.emit()
-
-    @Slot(str)
-    def setPostureState(self, key: str):
-        if key not in ("good", "forward", "left"):
-            return
-        self._posture_key = key
-        # Demo posture selection must not create fabricated session metrics.
-        self._confidence = {"good": 92, "forward": 89, "left": 91}[key]
-        self.postureChanged.emit()
-        self.recentEventsChanged.emit()
-        self.sessionChanged.emit()
 
     @Property(str, notify=monitoringChanged)
     def monitoringState(self):
@@ -235,7 +221,12 @@ class AppState(QObject):
 
     def _update_elapsed(self):
         duration, paused = self._timing_values()
-        value = max(0, duration - paused)
+        # Keep the UI and reminders on the same active clock. Subtract the
+        # fractional pause before rounding; independently rounded totals can
+        # otherwise alternate by one second while the session is paused.
+        until = self._pause_started_monotonic if self._pause_started_monotonic is not None else time.monotonic()
+        value = (max(0, int(until - self._started_monotonic - self._total_paused))
+                 if self._started_monotonic is not None else 0)
         if value != self._elapsed_seconds:
             self._elapsed_seconds = value
             self.sessionChanged.emit()
@@ -385,6 +376,16 @@ class AppState(QObject):
             except Exception as exc:
                 self._report_storage_error(exc)
 
+    @Property(bool, notify=cameraMirrorChanged)
+    def cameraMirrored(self):
+        return self._camera_mirrored
+
+    @cameraMirrored.setter
+    def cameraMirrored(self, value):
+        if self._camera_mirrored != value:
+            self._camera_mirrored = value
+            self.cameraMirrorChanged.emit()
+
     @Property(bool, notify=skeletonChanged)
     def skeletonVisible(self):
         return self._skeleton_visible
@@ -423,7 +424,7 @@ class AppState(QObject):
 
     @Property("QVariantList", notify=recentEventsChanged)
     def recentEvents(self):
-        return RECENT_EVENTS_BY_STATE[self._posture_key]
+        return []
 
     @Property("QVariantList", notify=historySessionsChanged)
     def historySessions(self):

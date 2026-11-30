@@ -20,6 +20,11 @@ Rectangle {
     // Watch the actual session state, including End pressed while paused.
     readonly property string sessionState: appState.monitoringState
 
+    readonly property bool trackPose: live && webcamCamera.active && sessionState === "active" && cameraError === ""
+    onTrackPoseChanged: {
+        if (live && posePipeline) posePipeline.setSink(trackPose ? videoOutput.videoSink : null)
+    }
+
     signal skeletonToggled(bool checked)
     signal accessDenied()
 
@@ -53,6 +58,7 @@ Rectangle {
                               || root.sessionState === "active")
 
         if (!needsCamera) {
+            if (root.live && posePipeline) posePipeline.setSink(null)
             webcamCamera.stop()
             root.permissionPromptVisible = false
             if (root.sessionState === "not_started") {
@@ -179,6 +185,45 @@ Rectangle {
         anchors.fill: parent
         fillMode: VideoOutput.PreserveAspectFit
 
+        Canvas {
+            x: videoOutput.contentRect.x
+            y: videoOutput.contentRect.y
+            width: videoOutput.contentRect.width
+            height: videoOutput.contentRect.height
+            visible: root.trackPose && root.skeletonVisible
+            readonly property var points: posePipeline ? posePipeline.points : []
+            readonly property var edges: [[7,0],[0,8],[11,12],[11,13],[13,15],
+                                          [12,14],[14,16],[11,23],[12,24],[23,24]]
+            onPointsChanged: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                ctx.lineCap = "round"
+                ctx.beginPath()
+                for (const [a, b] of edges) {
+                    if (!points[a] || !points[b]) continue
+                    ctx.moveTo(points[a].x * width, points[a].y * height)
+                    ctx.lineTo(points[b].x * width, points[b].y * height)
+                }
+                ctx.strokeStyle = Style.Theme.sidebar
+                ctx.lineWidth = 3.5
+                ctx.stroke()
+                ctx.lineWidth = 2
+                ctx.strokeStyle = Style.Theme.lilac
+                ctx.stroke()
+                ctx.fillStyle = Style.Theme.lime
+                for (const i of [0,7,8,11,12,13,14,15,16,23,24]) {
+                    const p = points[i]
+                    if (!p) continue
+                    ctx.beginPath()
+                    ctx.arc(p.x * width, p.y * height, 3, 0, Math.PI * 2)
+                    ctx.fill()
+                }
+            }
+        }
         transform: Scale {
             origin.x: videoOutput.width / 2
             xScale: root.mirrored ? -1 : 1
@@ -296,7 +341,7 @@ Rectangle {
 
         Text {
             anchors.centerIn: parent
-            text: "Скелет: после ML"
+            text: root.skeletonVisible && posePipeline ? posePipeline.status : "Скелет скрыт"
             color: "white"
             font.family: Style.Theme.fontFamily
             font.pixelSize: 11
@@ -483,5 +528,8 @@ Rectangle {
             root.updateCamera()
     }
     Component.onCompleted: updateCamera()
-    Component.onDestruction: webcamCamera.stop()
+    Component.onDestruction: {
+        if (live && posePipeline) posePipeline.setSink(null)
+        webcamCamera.stop()
+    }
 }

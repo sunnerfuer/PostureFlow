@@ -1,15 +1,16 @@
 # ML integration boundary
 
-The QML layer is intentionally unaware of MediaPipe or the posture classifier.
+The live preview passes its existing Qt Multimedia video sink to
+`backend/pose_pipeline.py` only while its camera and monitoring session are active.
+The sampler reads the latest frame up to five times per second. An owned image
+crosses the thread boundary. RGB packing and MediaPipe VIDEO inference run on
+one worker. Session generations discard late results and reset tracking on resume.
 
-`backend/app_state.py` is the UI-facing state boundary. The future inference worker should publish normalized application-level values only, for example:
+The worker retains all 33 normalized landmarks (x, y, z, visibility and presence)
+for the current inference. QML receives only normalized x/y drawing coordinates
+or null for unreliable points. The overlay uses the displayed video rectangle
+and shares the preview's mirror transform. Hiding it does not disable inference.
 
-- posture class: `good`, `forward`, or `left`
-- confidence: `0..100`
-- monitoring/session state
-- correction event timestamp + duration
-- calibration completion/result
-
-The existing demo slot `setPostureState()` can be replaced or complemented by a backend-fed update method without changing the QML components.
-
-Do not send raw landmarks, tensors, feature vectors, or MediaPipe objects to QML.
+`models/pose_landmarker_full.task` is the only model used at this stage.
+Posture classes, confidence, correction events and personal calibration require a
+later integration. Camera frames are neither stored nor transmitted.

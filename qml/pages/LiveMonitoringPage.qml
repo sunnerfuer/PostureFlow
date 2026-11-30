@@ -60,7 +60,7 @@ Flickable {
                         id: webcam
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        postureKey: appState.postureKey
+                        mirrored: appState.cameraMirrored
                         skeletonVisible: appState.skeletonVisible
                         live: true // Camera may start before the SQLite session starts
                         onAccessDenied: appState.pauseMonitoring()
@@ -84,22 +84,8 @@ Flickable {
                 spacing: 12
 
                 PostureStatusCard {
-                    id: postureCard
                     Layout.fillWidth: true
                     Layout.preferredHeight: 170
-                    postureKey: appState.postureKey
-                    postureLabel: appState.postureLabel
-                    message: appState.postureMessage
-                    confidence: appState.confidence
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (appState.postureKey === "good") appState.setPostureState("forward")
-                            else if (appState.postureKey === "forward") appState.setPostureState("left")
-                            else appState.setPostureState("good")
-                        }
-                    }
                 }
 
                 AppCard {
@@ -116,12 +102,12 @@ Flickable {
                         Row{width:parent.width;height:48;spacing:12
                             Column{width:Math.max(0, (parent.width - 2 * parent.spacing - 1) / 2);spacing:4
                                 Row{spacing:7;Rectangle{width:9;height:9;radius:5;color:Style.Theme.good;anchors.verticalCenter:parent.verticalCenter}Text{text:"Хорошая осанка";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
-                                Text{text:appState.goodMinutes+" мин";color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
+                                Text{text:"—";color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
                             }
                             Rectangle{width:1;height:40;color:"#20FFFFFF"}
                             Column{width:Math.max(0, (parent.width - 2 * parent.spacing - 1) / 2);spacing:4
                                 Row{spacing:7;Rectangle{width:9;height:9;radius:5;color:Style.Theme.peach;anchors.verticalCenter:parent.verticalCenter}Text{text:"Корректировки";color:"#D7D6DF";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
-                                Text{text:appState.correctionCount;color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
+                                Text{text:"—";color:"white";font.family:Style.Theme.fontFamily;font.pixelSize:17;font.weight:Font.DemiBold}
                             }
                         }
                     }
@@ -135,7 +121,7 @@ Flickable {
                         Text{text:"СОВЕТ ПО ОСАНКЕ";color:"#74778A";font.family:Style.Theme.fontFamily;font.pixelSize:10;font.weight:Font.Bold;font.letterSpacing:1}
                         Row{width:parent.width;spacing:12
                             Rectangle{width:48;height:48;radius:13;color:Style.Theme.lilacSoft;LetterIcon { text: "Р" }}
-                            Text{anchors.verticalCenter:parent.verticalCenter;width:parent.width-60;text:appState.postureTip;color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:11;wrapMode:Text.WordWrap;lineHeight:1.2}
+                            Text{anchors.verticalCenter:parent.verticalCenter;width:parent.width-60;text:"Для отображения скелета плечи и руки должны быть видны в кадре";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:11;wrapMode:Text.WordWrap;lineHeight:1.2}
                         }
                     }
                 }
@@ -153,22 +139,13 @@ Flickable {
                         Text{text:"Хронология сеанса";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:18;font.weight:Font.Bold;Layout.fillWidth:true}
                         AppSelect{Layout.preferredWidth:160;model:["События осанки"];currentIndex:0}
                     }
-                    SessionTimeline { Layout.fillWidth:true;Layout.fillHeight:true; postureKey: appState.postureKey }
+                    Text { Layout.fillWidth:true; Layout.fillHeight:true; verticalAlignment:Text.AlignVCenter; text:"Нет данных о классах осанки"; color:Style.Theme.textSecondary; font.family:Style.Theme.fontFamily }
                 }
                 Rectangle{Layout.fillHeight:true;width:1;color:Style.Theme.border}
                 ColumnLayout {
                     Layout.preferredWidth:330;Layout.fillHeight:true;spacing:7
                     RowLayout{Layout.fillWidth:true;Text{text:"Последние события";color:Style.Theme.textPrimary;font.family:Style.Theme.fontFamily;font.pixelSize:15;font.weight:Font.Bold;Layout.fillWidth:true}Text{text:"Все";color:"#657095";font.family:Style.Theme.fontFamily;font.pixelSize:10}}
-                    Repeater {
-                        model: appState.recentEvents
-                        delegate: RowLayout {
-                            Layout.fillWidth:true;height:25;spacing:8
-                            Rectangle{width:10;height:10;radius:5;color:Style.Theme.postureColor(modelData.key)}
-                            Text{text:modelData.time;color:"#657095";font.family:Style.Theme.fontFamily;font.pixelSize:10;Layout.preferredWidth:42}
-                            Text{text:modelData.label;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:10;Layout.fillWidth:true}
-                            Text{text:modelData.detail;color:Style.Theme.textSecondary;font.family:Style.Theme.fontFamily;font.pixelSize:10}
-                        }
-                    }
+                    Text { text: "Нет событий классификации"; color: Style.Theme.textSecondary; font.family: Style.Theme.fontFamily }
                 }
             }
         }

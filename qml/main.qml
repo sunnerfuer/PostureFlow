@@ -222,25 +222,50 @@ ApplicationWindow {
         }
     }
 
-    Shortcut {
-        sequence: "1"
-        enabled: window.entryStage === "app"
-
-        onActivated: appState.setPostureState("good")
-    }
-
-    Shortcut {
-        sequence: "2"
-        enabled: window.entryStage === "app"
-
-        onActivated: appState.setPostureState("forward")
-    }
-
-    Shortcut {
-        sequence: "3"
-        enabled: window.entryStage === "app"
-
-        onActivated: appState.setPostureState("left")
+    Popup {
+        id: breakReminder
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(420, window.width - 32)
+        padding: 22
+        visible: window.entryStage === "app" && notificationService.pending
+        closePolicy: Popup.NoAutoClose
+        background: Rectangle {
+            radius: Style.Theme.cardRadius
+            color: Style.Theme.surface
+            border.color: Style.Theme.border
+        }
+        contentItem: Column {
+            spacing: 12
+            readonly property var latest: notificationService.entries[0]
+            Text {
+                width: parent.width
+                text: parent.latest ? parent.latest.title : ""
+                wrapMode: Text.WordWrap
+                color: Style.Theme.textPrimary
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: Style.Theme.cardTitle
+                font.weight: Font.Bold
+            }
+            Text {
+                width: parent.width
+                text: parent.latest ? parent.latest.body + " · " + parent.latest.interval : ""
+                wrapMode: Text.WordWrap
+                color: Style.Theme.textSecondary
+                font.family: Style.Theme.fontFamily
+                font.pixelSize: Style.Theme.body
+            }
+            Row {
+                spacing: 12
+                AppButton { text: "Продолжить"; onClicked: notificationService.respond(false) }
+                AppButton {
+                    text: "Сделать перерыв"
+                    baseColor: Style.Theme.lilacSoft
+                    textColor: Style.Theme.textPrimary
+                    onClicked: notificationService.respond(true)
+                }
+            }
+        }
     }
 
     Shortcut {
